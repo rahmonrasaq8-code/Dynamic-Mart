@@ -250,18 +250,7 @@ body{background:#f5f7ff;color:#101b49}
 #authPage .dm-auth-field input{border:0!important;outline:none!important;box-shadow:none!important;margin:0!important;padding:13px 2px!important;min-width:0;background:transparent}
 #authPage .dm-auth-field:focus-within{border-color:#155eef;box-shadow:0 0 0 3px rgba(21,94,239,.10)}
 #storePage .cat img{height:110px!important;object-fit:cover!important}
-/* Requested refinements: three products across; category filtering uses each product's saved category */
-#products .grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
-#categoriesPage .grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
-@media(max-width:700px){
-  #products .grid,#categoriesPage .grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important}
-  #products .card img,#categoriesPage .card img{height:clamp(88px,25vw,130px)!important;padding:6px!important}
-  #products .card h3,#categoriesPage .card h3{font-size:11px!important;min-height:36px!important;padding:6px 6px 0!important}
-  #products .card .product-category,#categoriesPage .card .product-category{font-size:9px!important;padding:2px 6px!important}
-  #products .card .price,#categoriesPage .card .price{font-size:12px!important;padding:4px 6px!important}
-  #products .card .rate,#categoriesPage .card .rate{font-size:9px!important;padding:0 6px 3px!important}
-  #products .card button,#categoriesPage .card button{width:calc(100% - 10px)!important;margin:5px!important;padding:8px 2px!important;font-size:10px!important}
-}</style>
+</style>
 <meta name="theme-color" content="#0b3cc8">
 <meta name="application-name" content="Dynamic Mart">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -313,14 +302,12 @@ const DEFAULT_PRODUCTS=[
 let products=[...DEFAULT_PRODUCTS];
 let activeCat="All",cart=JSON.parse(localStorage.getItem("dm_cart")||"[]"),allOrders=JSON.parse(localStorage.getItem("dm_orders")||"[]");
 const STAGES=["Order Placed","Confirmed","Shipped","Delivered"],STAGE_ICONS=["🕐","✅","🚚","🎉"];
-function dmCategoryForProduct(v){
-  const raw = v && (v.cat || v.category || v.categoryName || v.productCategory);
-  return String(raw || CATS[0] || "Foodstuffs").trim();
-}
+function dmCategoryForProduct(v){ return String((v&&v.cat)||"").trim() || (CATS[0]||"Foodstuffs"); }
 function normalizeFB(v,key){
+  v=v||{};
   let price=Number(v.price||0), oldP=Number(v.oldPrice||v.old||price);
   let disc=v.disc||(oldP>price?"-"+Math.round((1-price/oldP)*100)+"%":"");
-  return {id:key,_key:key,name:v.name||"",price:price,old:oldP,oldPrice:oldP,cat:String(v.cat||v.category||v.categoryName||v.productCategory||CATS[0]||"Foodstuffs").trim(),disc:disc,rate:v.rate||"4.8",img:v.img||"",emoji:v.emoji||"🛒",featuredOrder:Number(v.featuredOrder||0)};
+  return {id:key,_key:key,name:v.name||"",price:price,old:oldP,oldPrice:oldP,cat:String(v.cat||"").trim()||(CATS[0]||"Foodstuffs"),disc:disc,rate:v.rate||"4.8",img:v.img||"",emoji:v.emoji||"🛒",featuredOrder:Number(v.featuredOrder||0)};
 }
 
 const DM_FEATURED_PRODUCTS=[
@@ -436,6 +423,24 @@ function renderCustomerAds(){
   });
 }
 if(db){
+  function refreshCustomerCategoryIndex(){
+    const configured=Array.isArray(dmCategories)?dmCategories:[];
+    const byName=new Map();
+    configured.forEach(c=>{
+      const name=String(c&&c.name||"").trim();
+      if(name)byName.set(name.toLowerCase(),{...c,name});
+    });
+    (products||[]).forEach(p=>{
+      const name=String(p&&p.cat||"").trim();
+      if(name&&!byName.has(name.toLowerCase())){
+        byName.set(name.toLowerCase(),{id:"product-"+name.toLowerCase().replace(/[^a-z0-9]+/g,"-"),name,img:"https://images.unsplash.com/photo-1542838132-92c53300491e?w=600"});
+      }
+    });
+    dmCategories=Array.from(byName.values());
+    CATS=dmCategories.map(c=>c.name);
+    dmCategoryConfig=dmCategories[0]||{name:"Foodstuffs",img:""};
+    if(activeCat!=="All"&&!CATS.includes(activeCat))activeCat="All";
+  }
   db.ref("settings/categories").on("value",snap=>{
     const raw=snap.val()||{};
     let list=Object.keys(raw).map(id=>({id,...raw[id]})).filter(c=>c.name);
@@ -443,13 +448,11 @@ if(db){
       db.ref("settings/category").once("value").then(oldSnap=>{
         const legacy=oldSnap.val()||{name:"Foodstuffs",img:"https://images.unsplash.com/photo-1542838132-92c53300491e?w=600"};
         dmCategories=[{id:"foodstuffs",name:String(legacy.name||"Foodstuffs"),img:String(legacy.img||"https://images.unsplash.com/photo-1542838132-92c53300491e?w=600")}];
-        dmCategoryConfig=dmCategories[0];CATS=dmCategories.map(c=>c.name);render();
-      }).catch(()=>{CATS=dmCategories.map(c=>c.name);render();});
+        dmCategoryConfig=dmCategories[0];refreshCustomerCategoryIndex();render();
+      }).catch(()=>{refreshCustomerCategoryIndex();render();});
       return;
     }
-    dmCategories=list;CATS=list.map(c=>String(c.name));dmCategoryConfig=dmCategories[0]||{name:"Foodstuffs",img:""};
-    if(activeCat!=="All"&&!CATS.includes(activeCat))activeCat="All";
-    render();
+    dmCategories=list;refreshCustomerCategoryIndex();render();
   },err=>console.warn("Category settings could not be loaded",err));
   db.ref("ads").on("value",snap=>{
     const values=snap.val()||{};
@@ -460,10 +463,10 @@ if(db){
     let v=snap.val();
     if(!v || !Object.keys(v).length){
       if(!_seeding){ _seeding=true; DEFAULT_PRODUCTS.forEach(p=>{ db.ref("products").push({name:p.name,price:p.price,oldPrice:p.old,old:p.old,cat:p.cat,img:p.img,emoji:"🛒",disc:p.disc,rate:p.rate}); }); }
-      products=[...DEFAULT_PRODUCTS]; render(); ensureFeaturedCatalog(); return;
+      products=[...DEFAULT_PRODUCTS]; refreshCustomerCategoryIndex(); render(); ensureFeaturedCatalog(); return;
     }
     products=Object.keys(v).map(k=>normalizeFB(v[k],k));
-    render(); ensureFeaturedCatalog();
+    refreshCustomerCategoryIndex();render(); ensureFeaturedCatalog();
   });
 }
 renderCustomerAds();
@@ -579,11 +582,11 @@ function setCat(c){activeCat=c;render();renderSidebar();document.getElementById(
 function renderSidebar(){sidebar.innerHTML=`<div class="${activeCat==="All"?"active":""}" onclick="setCat('All')">📂 All Categories</div>`+CATS.map(c=>`<div class="${activeCat===c?"active":""}" onclick="setCat(${JSON.stringify(c)})">› ${c}</div>`).join("")}
 function renderCatsPage(){
   const cards=dmCategories.map(c=>`<div class="cat" onclick="setCat(${JSON.stringify(c.name)});showPage('home')"><img src="${c.img||"https://images.unsplash.com/photo-1542838132-92c53300491e?w=600"}" alt="${c.name}" loading="lazy"><p>${c.name}</p></div>`).join("");
-  catGrid.innerHTML=cards;catGrid2.innerHTML=cards;const visible=products.filter(p=>activeCat==="All"||dmCategoryForProduct(p).toLowerCase()===String(activeCat).toLowerCase());catProducts.innerHTML=visible.map(p=>cardHTML(p)).join("")||"<p style='padding:20px;text-align:center;color:#888'>No products in this category yet</p>";
+  catGrid.innerHTML=cards;catGrid2.innerHTML=cards;catProducts.innerHTML=products.map(p=>cardHTML(p)).join("");
 }
 function getQty(id){let f=cart.find(x=>String(x.id)===String(id));return f?f.qty:0}
 function cardHTML(p){let q=getQty(p.id);return `<div class="card"><span class="disc">${p.disc||""}</span><span class="qty-badge ${q>0?"show":""}">${q}</span><span class="wish-mark" aria-hidden="true">♡</span><img src="${p.img}" alt="${p.name}" loading="lazy" onerror="this.src='https://via.placeholder.com/400?text=Dynamic+Mart'"><h3>${p.name}</h3><div class="product-category">${p.cat||""}</div><div class="price">₦${Number(p.price).toLocaleString()} <s>₦${Number(p.old||0).toLocaleString()}</s></div><div class="rate">⭐ ${p.rate||""}</div><button onclick="add('${p.id}')">🛒 ${q>0?"Add More +":"Add to Cart"}</button></div>`}
-function render(){renderSidebar();renderCatsPage();let q=(search.value||"").toLowerCase().trim(),list=products.filter(p=>(activeCat==="All"||dmCategoryForProduct(p).toLowerCase()===String(activeCat).toLowerCase())&&String(p.name||"").toLowerCase().includes(q));list.sort((a,b)=>(Number(a.featuredOrder||0)||999)-(Number(b.featuredOrder||0)||999));shop.innerHTML=list.map(cardHTML).join("")||"<p style='padding:20px;text-align:center;color:#888'>No products found</p>";let c=cart.reduce((a,b)=>a+b.qty,0);cartCount.innerText=c;cartCount2.innerText=c}
+function render(){renderSidebar();renderCatsPage();let q=search.value.toLowerCase().trim(),list=products.filter(p=>(activeCat==="All"||dmCategoryForProduct(p).toLowerCase()===activeCat.toLowerCase())&&((p.name||"").toLowerCase().includes(q)||dmCategoryForProduct(p).toLowerCase().includes(q)));list.sort((a,b)=>(Number(a.featuredOrder||0)||999)-(Number(b.featuredOrder||0)||999));shop.innerHTML=list.map(cardHTML).join("")||"<p style='padding:20px;text-align:center;color:#888'>No products found</p>";let c=cart.reduce((a,b)=>a+b.qty,0);cartCount.innerText=c;cartCount2.innerText=c}
 function add(id){let f=cart.find(x=>String(x.id)===String(id));if(f)f.qty++;else cart.push({id:id,qty:1});localStorage.setItem("dm_cart",JSON.stringify(cart));render()}
 function changeCart(id,d){let f=cart.find(x=>String(x.id)===String(id));if(!f)return;f.qty+=d;if(f.qty<=0)cart=cart.filter(x=>String(x.id)!==String(id));localStorage.setItem("dm_cart",JSON.stringify(cart));render();openCart(true)}
 function openCart(keep){let html="",tot=0;if(cart.length===0)html="<p>Your order list is empty. Tap Add to add products.</p>";cart.forEach(it=>{let p=products.find(x=>String(x.id)===String(it.id));if(!p)return;tot+=p.price*it.qty;html+=`<div class="cart-row"><div><b>${p.name}</b><br>₦${p.price.toLocaleString()} x ${it.qty} = <b>₦${(p.price*it.qty).toLocaleString()}</b></div><div><button onclick="changeCart('${p.id}',1)" style="width:auto;padding:6px 10px">+</button> <button onclick="changeCart('${p.id}',-1)" style="width:auto;padding:6px 10px">-</button></div></div>`});document.getElementById("cartItems").innerHTML=html;document.getElementById("cartTotal").innerText="Total: ₦"+tot.toLocaleString();cartModal.classList.add("open")}
