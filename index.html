@@ -525,6 +525,7 @@ async function signup(){
    const credential=await auth.createUserWithEmailAndPassword(email,pass);
    const profile={name,phone,email,createdAt:Date.now()};
    await db.ref("customerAccounts/"+credential.user.uid).set(profile);
+   dmStartCustomerSession();
    localStorage.setItem("dm_current",JSON.stringify(profile));
    enterStore();
  }catch(e){
@@ -549,7 +550,7 @@ async function login(){
    const snap=await db.ref("customerAccounts/"+credential.user.uid).once("value");
    const profile=snap.val();
    if(!profile){await auth.signOut();alert("Your customer profile could not be found. Please contact support.");return}
-   localStorage.setItem("dm_current",JSON.stringify(profile));enterStore();
+   dmStartCustomerSession();localStorage.setItem("dm_current",JSON.stringify(profile));enterStore();
  }catch(e){
    const messages={"auth/user-not-found":"No account found. Please check your email or create an account.","auth/wrong-password":"Incorrect email or password.","auth/invalid-credential":"Incorrect email or password.","auth/too-many-requests":"Too many attempts. Please wait and try again."};
    alert(messages[e.code]||("Login failed: "+(e.message||"Please try again.")));
@@ -557,6 +558,7 @@ async function login(){
 }
 async function logout(){
  localStorage.removeItem("dm_current");
+ localStorage.removeItem(DM_SESSION_KEY);
  if(auth){try{await auth.signOut();}catch(e){console.warn("Sign-out:",e);}}
  let nav=document.getElementById("bottomNav");if(nav)nav.style.display="none";
  let hd=document.getElementById("topHeader");if(hd)hd.style.display="none";
@@ -564,7 +566,7 @@ async function logout(){
  let wa=document.getElementById("waFloat");if(wa)wa.style.display="none";
  location.reload();
 }
-function enterStore(){let cur=JSON.parse(localStorage.getItem("dm_current")||"null");if(!cur)return;document.body.classList.add("dm-store-active");authPage.style.display="none";storePage.classList.remove("hidden");let nav=document.getElementById("bottomNav");if(nav)nav.style.display="flex";let hd=document.getElementById("topHeader");if(hd)hd.style.display="flex";let lv=document.getElementById("liveDot");if(lv)lv.style.display="block";let wa=document.getElementById("waFloat");if(wa)wa.style.display="flex";welcomeName.innerText="Hi, "+cur.name+" 👋";accountInfo.innerHTML=`<b>${cur.name}</b><br>Phone: ${cur.phone}<br>Email: ${cur.email||""}<br><br><a href="https://wa.me/2349011231657?text=Hello%20Dynamic%20Mart!%20I%20need%20help" target="_blank" style="display:block;text-align:center;background:#25D366;color:#fff;padding:12px;border-radius:10px;text-decoration:none;font-weight:800;margin-bottom:10px">💬 WhatsApp Support — 09011231657</a><button class="btn" onclick="showPage('orders')">📦 Track My Order</button>`;render();loadMyOrders()}
+function enterStore(){let cur=JSON.parse(localStorage.getItem("dm_current")||"null");if(!cur)return;document.body.classList.add("dm-store-active");authPage.style.display="none";storePage.classList.remove("hidden");let nav=document.getElementById("bottomNav");if(nav)nav.style.display="flex";let hd=document.getElementById("topHeader");if(hd)hd.style.display="flex";let lv=document.getElementById("liveDot");if(lv)lv.style.display="block";let wa=document.getElementById("waFloat");if(wa)wa.style.display="flex";welcomeName.innerText="Hi, "+cur.name+" 👋";accountInfo.innerHTML=`<b>${cur.name}</b><br>Phone: ${cur.phone}<br>Email: ${cur.email||""}<br><br><a href="https://wa.me/2349011231657?text=Hello%20Dynamic%20Mart!%20I%20need%20help" target="_blank" style="display:block;text-align:center;background:#25D366;color:#fff;padding:12px;border-radius:10px;text-decoration:none;font-weight:800;margin-bottom:10px">💬 WhatsApp Support — 09011231657</a><button class="btn" onclick="showPage('orders')">📦 Track My Order</button><button class="btn" style="background:#dc2626;margin-top:10px" onclick="logout()">🚪 Logout</button>`;render();loadMyOrders()}
 function showPage(p,el){storePage.classList.toggle("hidden",p!=="home");categoriesPage.classList.toggle("hidden",p!=="categories");ordersPage.classList.toggle("hidden",p!=="orders");accountPage.classList.toggle("hidden",p!=="account");if(el){document.querySelectorAll(".bottom div").forEach(d=>d.classList.remove("active"));el.classList.add("active")}if(p==="orders")loadMyOrders();if(p==="categories")renderCatsPage();window.scrollTo(0,0)}
 function setCat(c){
   activeCat=String(c||"All");
@@ -628,19 +630,51 @@ function watchMyOrders(uid){
    if(typeof liveDot!=="undefined" && liveDot) liveDot.innerText="● LIVE - Connected";
  },err=>{console.warn("Order tracking unavailable",err);});
 }
+// Customer sessions end at 2:00 AM Africa/Lagos each day.
+const DM_SESSION_KEY="dm_customer_session_started";
+function dmNextTwoAM(now=new Date()){
+ const d=new Date(now);
+ d.setHours(2,0,0,0);
+ if(now.getTime()>=d.getTime()) d.setDate(d.getDate()+1);
+ return d.getTime();
+}
+function dmSessionExpired(){
+ const started=Number(localStorage.getItem(DM_SESSION_KEY)||0);
+ if(!started)return false;
+ return Date.now()>=dmNextTwoAM(new Date(started));
+}
+function dmStartCustomerSession(){
+ localStorage.setItem(DM_SESSION_KEY,String(Date.now()));
+}
+async function dmEnforceCustomerSession(){
+ if(dmSessionExpired()){
+   localStorage.removeItem(DM_SESSION_KEY);
+   localStorage.removeItem("dm_current");
+   if(auth&&auth.currentUser){try{await auth.signOut();}catch(e){console.warn("Scheduled sign-out:",e);}}
+   return true;
+ }
+ return false;
+}
 let saved=JSON.parse(localStorage.getItem("dm_current")||"null");
 if(auth){
  auth.onAuthStateChanged(async user=>{
-   if(user&&db){try{let snap=await db.ref("customerAccounts/"+user.uid).once("value");let profile=snap.val();if(profile){localStorage.setItem("dm_current",JSON.stringify(profile));watchMyOrders(user.uid);enterStore();}else{watchMyOrders(null);localStorage.removeItem("dm_current");render();}}catch(e){console.warn("Could not restore customer profile",e);render();}}
+   if(user&&db){
+     if(await dmEnforceCustomerSession()){render();return;}
+     if(!localStorage.getItem(DM_SESSION_KEY))dmStartCustomerSession();try{let snap=await db.ref("customerAccounts/"+user.uid).once("value");let profile=snap.val();if(profile){localStorage.setItem("dm_current",JSON.stringify(profile));watchMyOrders(user.uid);enterStore();}else{watchMyOrders(null);localStorage.removeItem("dm_current");render();}}catch(e){console.warn("Could not restore customer profile",e);render();}}
    else if(!user){if(myOrdersRef){myOrdersRef.off();myOrdersRef=null;}allOrders=[];saveOrdersLocal(allOrders);localStorage.removeItem("dm_current");authPage.style.display="flex";storePage.classList.add("hidden");render();}
  });
 }else{localStorage.removeItem("dm_current");render();}
 </script>
 <script>
+// Dynamic Mart: remove any older service worker that could keep serving stale app files.
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', function () {
-    navigator.serviceWorker.register('./service-worker.js').catch(function (err) { console.warn('Dynamic Mart service worker registration failed:', err); });
-  });
+  navigator.serviceWorker.getRegistrations().then(function (registrations) {
+    return Promise.all(registrations.map(function (registration) { return registration.unregister(); }));
+  }).then(function () {
+    if ('caches' in window) {
+      return caches.keys().then(function (keys) { return Promise.all(keys.map(function (key) { return caches.delete(key); })); });
+    }
+  }).catch(function (err) { console.warn('Dynamic Mart cache cleanup:', err); });
 }
 </script>
 </body></html>
