@@ -137,7 +137,6 @@ body{background:#f7f8ff!important;color:#101b49!important;padding-bottom:100px!i
 .card .rate{font-size:11px!important;padding:0 9px 3px!important;color:#e8a400!important}
 .card button{width:calc(100% - 14px)!important;margin:6px 7px!important;padding:9px 5px!important;border-radius:22px!important;background:linear-gradient(90deg,#0734c8,#0878ee)!important;font-size:clamp(10px,1.3vw,13px)!important;white-space:nowrap}
 .disc{top:9px!important;left:9px!important;z-index:2;background:#ed1734!important;padding:4px 8px!important;border-radius:15px!important;font-size:11px!important}
-.wish-mark{position:absolute;right:10px;top:7px;z-index:2;color:#26345f;font-size:24px;line-height:1}
 .bottom{display:flex!important;justify-content:space-around!important;align-items:center!important;gap:0!important;min-height:82px!important;padding:9px 4px 7px!important;border-radius:22px 22px 0 0!important;border-top:1px solid #e7edff!important;background:rgba(255,255,255,.98)!important;box-shadow:0 -5px 20px rgba(10,38,120,.09)!important;z-index:45!important}
 .bottom div{position:relative;flex:1;min-width:0!important;text-align:center!important;font-size:11px!important;line-height:1.35!important;color:#15234f!important;white-space:nowrap}
 .bottom div.active{color:#0642d8!important;font-weight:900!important}
@@ -303,10 +302,10 @@ let products=[...DEFAULT_PRODUCTS];
 let activeCat="All",cart=JSON.parse(localStorage.getItem("dm_cart")||"[]"),allOrders=JSON.parse(localStorage.getItem("dm_orders")||"[]");
 const STAGES=["Order Placed","Confirmed","Shipped","Delivered"],STAGE_ICONS=["🕐","✅","🚚","🎉"];
 function dmCategoryForProduct(v){
-  // Keep each product in the category selected by the admin.
-  const saved=String(v&&v.cat||"").trim();
+  // Match the admin's saved category reliably, ignoring letter case and extra spaces.
+  const saved=String(v&&v.cat||"").trim().replace(/\\s+/g," ");
   if(!saved)return String(CATS[0]||"Foodstuffs");
-  const match=CATS.find(name=>String(name).trim().toLowerCase()===saved.toLowerCase());
+  const match=CATS.find(name=>String(name).trim().replace(/\\s+/g," ").toLowerCase()===saved.toLowerCase());
   return match||saved;
 }
 function normalizeFB(v,key){
@@ -567,12 +566,26 @@ async function logout(){
 }
 function enterStore(){let cur=JSON.parse(localStorage.getItem("dm_current")||"null");if(!cur)return;document.body.classList.add("dm-store-active");authPage.style.display="none";storePage.classList.remove("hidden");let nav=document.getElementById("bottomNav");if(nav)nav.style.display="flex";let hd=document.getElementById("topHeader");if(hd)hd.style.display="flex";let lv=document.getElementById("liveDot");if(lv)lv.style.display="block";let wa=document.getElementById("waFloat");if(wa)wa.style.display="flex";welcomeName.innerText="Hi, "+cur.name+" 👋";accountInfo.innerHTML=`<b>${cur.name}</b><br>Phone: ${cur.phone}<br>Email: ${cur.email||""}<br><br><a href="https://wa.me/2349011231657?text=Hello%20Dynamic%20Mart!%20I%20need%20help" target="_blank" style="display:block;text-align:center;background:#25D366;color:#fff;padding:12px;border-radius:10px;text-decoration:none;font-weight:800;margin-bottom:10px">💬 WhatsApp Support — 09011231657</a><button class="btn" onclick="showPage('orders')">📦 Track My Order</button>`;render();loadMyOrders()}
 function showPage(p,el){storePage.classList.toggle("hidden",p!=="home");categoriesPage.classList.toggle("hidden",p!=="categories");ordersPage.classList.toggle("hidden",p!=="orders");accountPage.classList.toggle("hidden",p!=="account");if(el){document.querySelectorAll(".bottom div").forEach(d=>d.classList.remove("active"));el.classList.add("active")}if(p==="orders")loadMyOrders();if(p==="categories")renderCatsPage();window.scrollTo(0,0)}
-function setCat(c){activeCat=c;render();renderSidebar();const target=document.getElementById("products");if(target)target.scrollIntoView({behavior:"smooth",block:"start"})}
+function setCat(c){
+  activeCat=String(c||"All");
+  if(search)search.value="";
+  render();renderSidebar();
+  const heading=document.querySelector("#products h2");
+  if(heading)heading.innerHTML=`${activeCat==="All"?"🔥 Popular Products":"🛍️ "+activeCat} <span style="font-size:12px;color:#0b3cc8;cursor:pointer" onclick="setCat('All')">View All →</span>`;
+  const target=document.getElementById("products");
+  if(target)target.scrollIntoView({behavior:"smooth",block:"start"});
+}
 function openCategory(category){
-  activeCat=String(category||"All");
+  const requested=String(category||"All").trim();
+  const matched=CATS.find(name=>String(name).trim().toLowerCase()===requested.toLowerCase());
+  activeCat=matched||requested||"All";
+  // A previous search must not hide products in the category the customer just selected.
+  if(search)search.value="";
   showPage("home");
   render();
   renderSidebar();
+  const heading=document.querySelector("#products h2");
+  if(heading)heading.innerHTML=`${activeCat==="All"?"🔥 Popular Products":"🛍️ "+activeCat} <span style="font-size:12px;color:#0b3cc8;cursor:pointer" onclick="setCat('All')">View All →</span>`;
   const target=document.getElementById("products");
   if(target)target.scrollIntoView({behavior:"smooth",block:"start"});
 }
@@ -582,8 +595,16 @@ function renderCatsPage(){
   catGrid.innerHTML=cards;catGrid2.innerHTML=cards;catProducts.innerHTML=products.map(p=>cardHTML(p)).join("");
 }
 function getQty(id){let f=cart.find(x=>String(x.id)===String(id));return f?f.qty:0}
-function cardHTML(p){let q=getQty(p.id);return `<div class="card"><span class="disc">${p.disc||""}</span><span class="qty-badge ${q>0?"show":""}">${q}</span><span class="wish-mark" aria-hidden="true">♡</span><img src="${p.img}" alt="${p.name}" loading="lazy" onerror="this.src='https://via.placeholder.com/400?text=Dynamic+Mart'"><h3>${p.name}</h3><div class="product-category">${p.cat||""}</div><div class="price">₦${Number(p.price).toLocaleString()} <s>₦${Number(p.old||0).toLocaleString()}</s></div><div class="rate">⭐ ${p.rate||""}</div><button onclick="add('${p.id}')">🛒 ${q>0?"Add More +":"Add to Cart"}</button></div>`}
-function render(){renderSidebar();renderCatsPage();let q=search.value.toLowerCase(),list=products.filter(p=>(activeCat==="All"||dmCategoryForProduct(p)===activeCat)&&p.name.toLowerCase().includes(q));list.sort((a,b)=>(Number(a.featuredOrder||0)||999)-(Number(b.featuredOrder||0)||999));shop.innerHTML=list.map(cardHTML).join("")||"<p style='padding:20px;text-align:center;color:#888'>No products found</p>";let c=cart.reduce((a,b)=>a+b.qty,0);cartCount.innerText=c;cartCount2.innerText=c}
+function cardHTML(p){let q=getQty(p.id);return `<div class="card"><span class="disc">${p.disc||""}</span><span class="qty-badge ${q>0?"show":""}">${q}</span><img src="${p.img}" alt="${p.name}" loading="lazy" onerror="this.src='https://via.placeholder.com/400?text=Dynamic+Mart'"><h3>${p.name}</h3><div class="product-category">${p.cat||""}</div><div class="price">₦${Number(p.price).toLocaleString()} <s>₦${Number(p.old||0).toLocaleString()}</s></div><div class="rate">⭐ ${p.rate||""}</div><button onclick="add('${p.id}')">🛒 ${q>0?"Add More +":"Add to Cart"}</button></div>`}
+function render(){
+  renderSidebar();renderCatsPage();
+  const q=String(search.value||"").trim().toLowerCase();
+  const selected=String(activeCat||"All").trim().toLowerCase();
+  let list=products.filter(p=>(selected==="all"||dmCategoryForProduct(p).trim().toLowerCase()===selected)&&String(p.name||"").toLowerCase().includes(q));
+  list.sort((a,b)=>(Number(a.featuredOrder||0)||999)-(Number(b.featuredOrder||0)||999));
+  shop.innerHTML=list.map(cardHTML).join("")||"<p style='padding:20px;text-align:center;color:#888'>No products found in this category yet.</p>";
+  let c=cart.reduce((a,b)=>a+b.qty,0);cartCount.innerText=c;cartCount2.innerText=c;
+}
 function add(id){let f=cart.find(x=>String(x.id)===String(id));if(f)f.qty++;else cart.push({id:id,qty:1});localStorage.setItem("dm_cart",JSON.stringify(cart));render()}
 function changeCart(id,d){let f=cart.find(x=>String(x.id)===String(id));if(!f)return;f.qty+=d;if(f.qty<=0)cart=cart.filter(x=>String(x.id)!==String(id));localStorage.setItem("dm_cart",JSON.stringify(cart));render();openCart(true)}
 function openCart(keep){let html="",tot=0;if(cart.length===0)html="<p>Your order list is empty. Tap Add to add products.</p>";cart.forEach(it=>{let p=products.find(x=>String(x.id)===String(it.id));if(!p)return;tot+=p.price*it.qty;html+=`<div class="cart-row"><div><b>${p.name}</b><br>₦${p.price.toLocaleString()} x ${it.qty} = <b>₦${(p.price*it.qty).toLocaleString()}</b></div><div><button onclick="changeCart('${p.id}',1)" style="width:auto;padding:6px 10px">+</button> <button onclick="changeCart('${p.id}',-1)" style="width:auto;padding:6px 10px">-</button></div></div>`});document.getElementById("cartItems").innerHTML=html;document.getElementById("cartTotal").innerText="Total: ₦"+tot.toLocaleString();cartModal.classList.add("open")}
