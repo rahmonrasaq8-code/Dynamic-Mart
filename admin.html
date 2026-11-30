@@ -24,7 +24,7 @@ button{font:inherit;cursor:pointer;background:linear-gradient(135deg,#155eef,#28
 
 <div id="tabO"><div id="ordersList"></div></div>
 
-<div id="tabP" class="hidden"><div class="card"><h3 id="ptitle">➕ Add Product</h3><input id="pName" placeholder="Product Name"><input id="pPrice" type="number" placeholder="Price"><input id="pOld" type="number" placeholder="Old Price (optional)"><label>Product Category</label><select id="pCat"><option value="Foodstuffs">Foodstuffs</option></select><input id="pImg" placeholder="Image URL"><input type="file" id="pFile" accept="image/*"><input id="pEmoji" placeholder="Emoji e.g. 🍚"><input type="hidden" id="pKey"><button onclick="saveProd()">Save Product ✅</button><button onclick="clearProd()" style="background:#eee;color:#333">Cancel</button></div><div id="prodsList"></div></div>
+<div id="tabP" class="hidden"><div class="card"><h3 id="ptitle">➕ Add Product</h3><input id="pName" placeholder="Product Name"><input id="pPrice" type="number" placeholder="Price"><input id="pOld" type="number" placeholder="Old Price (optional)"><label>Product Category</label><select id="pCat"><option value="Foodstuffs">Foodstuffs</option></select><input id="pImg" placeholder="Image URL"><input type="file" id="pFile" accept="image/*"><input id="pEmoji" placeholder="Emoji e.g. 🍚"><input type="hidden" id="pKey"><button onclick="saveProd()">Save Product ✅</button><button onclick="clearProd()" style="background:#eee;color:#333">Cancel</button></div><div class="card" style="margin-top:12px"><h3>📦 Bulk Import Product Catalogue</h3><p style="font-size:13px;color:#64748b;line-height:1.5">Choose the Dynamic Mart product catalogue JSON file. It will add the categories and products to Firebase. You can edit every product, price and picture below after import.</p><input type="file" id="catalogJsonFile" accept=".json,application/json"><button onclick="importCatalogFile()">⬆️ Import Catalogue to Shop</button><p id="catalogImportStatus" style="font-size:13px;color:#0b5"></p></div><div id="prodsList"></div></div>
 
 <div id="tabC" class="hidden"><div class="card"><h3>🗂 Shop by Category — Customer Dashboard</h3><p style="font-size:13px;color:#64748b;margin:6px 0 12px">Add as many shop categories as you need. Each category can have its own picture. Changes sync to the customer shop through Firebase.</p><input type="hidden" id="cKey"><label>Category Name</label><input id="cName" value="Foodstuffs" placeholder="e.g. Drinks, Household, Snacks"><label>Category Picture URL (optional)</label><input id="cImg" placeholder="Paste an image URL"><label>Or upload a category picture</label><input type="file" id="cFile" accept="image/*"><div id="cPreview" style="margin:10px 0"><img src="https://images.unsplash.com/photo-1542838132-92c53300491e?w=600" alt="Category preview" style="width:100%;max-width:260px;height:130px;object-fit:cover;border-radius:12px"></div><button onclick="saveCategorySettings()">💾 Save Category</button><button onclick="clearCategoryForm()" style="background:#eee;color:#333">Clear Form / Add Another</button><div id="categoryManagerList" style="margin-top:16px"></div><p style="font-size:12px;color:#64748b;margin-top:8px">Use Edit to change a category or Delete to remove it. Products already assigned to a category keep that category.</p></div></div>
 <div id="tabD" class="hidden"><div class="card"><h3>🎨 Website Design - Live to All Customers</h3><label>Shop Name</label><input id="dName" placeholder="Dynamic Mart"><label>Tagline / Slogan</label><input id="dTag" placeholder="Fresh & Affordable"><label>Announcement Bar (top)</label><input id="dAnn" placeholder="Announcement message (optional)"><label>Banner Title</label><input id="dBanner" placeholder="Big Sale Today!"><label>Banner Subtitle</label><input id="dBannerSub" placeholder="Up to 30% off"><label>Banner Image URL</label><input id="dBannerImg" placeholder="Image URL"><input type="file" id="dBannerFile" accept="image/*"><label>Primary Color</label><input type="color" id="dColor" value="#1e88e5"><label>WhatsApp Number (without +)</label><input id="dWA" placeholder="2348012345678"><label>Delivery Fee (₦)</label><input id="dFee" type="number" placeholder="1000"><button onclick="saveDesign()">💾 Save Design - Updates All Customers Instantly ✅</button><p style="font-size:12px;color:#666;text-align:center">Saved to Firebase → Customer site updates in real-time</p></div></div>
@@ -118,6 +118,56 @@ async function fileToB64(file){
 }
 function showSaveError(action,error){console.error(action,error);alert(action+" failed: "+(error&&error.message?error.message:"Please check your connection and try again."));}
 function safeText(v){return String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+async function importCatalogFile(){
+ try{
+  const file=document.getElementById("catalogJsonFile").files[0];
+  const status=document.getElementById("catalogImportStatus");
+  if(!file){alert("Choose the Dynamic Mart product catalogue JSON file first.");return;}
+  if(!db){alert("Firebase is not connected. Please refresh and sign in again.");return;}
+  const raw=await file.text();
+  const catalog=JSON.parse(raw);
+  if(!Array.isArray(catalog.categories)||!Array.isArray(catalog.products)||!catalog.products.length){throw new Error("This file does not contain a valid categories and products list.");}
+  if(!confirm("Import "+catalog.categories.length+" categories and "+catalog.products.length+" products into Dynamic Mart? Existing products with matching names may be updated with this catalogue's starter details."))return;
+  status.textContent="Importing categories and products…";
+  const now=Date.now();
+  const categoryData={};
+  catalog.categories.forEach(c=>{
+   const name=String(c.name||"").trim();
+   if(!name)throw new Error("A category is missing its name.");
+   const key=categoryKey(name);
+   categoryData[key]={name,img:String(c.img||DEFAULT_CATEGORY_IMAGE),updatedAt:now};
+  });
+  // Replace the category list so removed categories do not remain visible in the shop.
+  await db.ref("settings/categories").set(categoryData);
+  const snap=await db.ref("products").once("value");
+  const existing=snap.val()||{};
+  const byName={};
+  Object.entries(existing).forEach(([key,p])=>{const n=String(p&&p.name||"").trim().toLowerCase();if(n)byName[n]=key;});
+  const tasks=[];let added=0,updated=0;
+  catalog.products.forEach(p=>{
+   const name=String(p.name||"").trim();
+   const price=Number(p.price);
+   const cat=String(p.category||p.cat||"").trim();
+   const img=String(p.img||"").trim();
+   if(!name||!cat||!Number.isFinite(price)||price<=0)throw new Error("Invalid product record: "+(name||"unnamed product"));
+   if(img&&!/^https?:\/\//i.test(img)&&!/^data:image\//i.test(img))throw new Error("Invalid product picture URL for "+name);
+   const sku=String(p.sku||name.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,""));
+   const key="dm_catalog_"+sku.replace(/[^a-z0-9_-]/gi,"_");
+   const foundKey=existing[key]?key:byName[name.toLowerCase()];
+   const data={name,price,oldPrice:Number(p.oldPrice)||0,old:Number(p.oldPrice)||0,cat,img,emoji:String(p.emoji||"🛒"),disc:"",rate:"4.8",sku,unit:String(p.unit||""),description:String(p.description||""),updatedAt:now};
+   if(foundKey){tasks.push(db.ref("products/"+foundKey).update(data));updated++;}
+   else{data.createdAt=now;tasks.push(db.ref("products/"+key).set(data));added++;}
+  });
+  // Keep any older products assigned to the retired legacy category visible under the new grains category.
+  Object.entries(existing).forEach(([key,p])=>{
+   if(p&&String(p.cat||"").trim()==="Foodstuffs")tasks.push(db.ref("products/"+key).update({cat:"Foodstuffs & Grains",updatedAt:now}));
+  });
+  await Promise.all(tasks);
+  status.textContent="Import complete: "+added+" new products added, "+updated+" existing products updated, and "+catalog.categories.length+" categories saved. Products are now editable below.";
+  document.getElementById("catalogJsonFile").value="";
+  alert("Dynamic Mart catalogue imported successfully. You can edit product names, prices and pictures from the Products list.");
+ }catch(e){console.error("Catalogue import failed",e);const status=document.getElementById("catalogImportStatus");if(status)status.textContent="Import failed: "+(e&&e.message?e.message:"Please check the JSON file and Firebase connection.");alert("Catalogue import failed: "+(e&&e.message?e.message:"Please check the file and try again."));}
+}
 async function saveProd(){
  try{const name=document.getElementById("pName").value.trim(),price=Number(document.getElementById("pPrice").value),oldPrice=Number(document.getElementById("pOld").value)||0,cat=document.getElementById("pCat").value.trim()||"Foodstuffs";let img=document.getElementById("pImg").value.trim();const emoji=document.getElementById("pEmoji").value.trim()||"🛒",key=document.getElementById("pKey").value,file=document.getElementById("pFile").files[0];
  if(!name||!Number.isFinite(price)||price<=0){alert("Enter a product name and a valid price greater than zero.");return;}if(file)img=await fileToB64(file);if(img&&!/^https?:\/\//i.test(img)&&!/^data:image\//i.test(img)){alert("Enter a valid image URL or upload an image.");return;}
