@@ -302,12 +302,17 @@ const DEFAULT_PRODUCTS=[
 let products=[...DEFAULT_PRODUCTS];
 let activeCat="All",cart=JSON.parse(localStorage.getItem("dm_cart")||"[]"),allOrders=JSON.parse(localStorage.getItem("dm_orders")||"[]");
 const STAGES=["Order Placed","Confirmed","Shipped","Delivered"],STAGE_ICONS=["🕐","✅","🚚","🎉"];
-function dmCategoryForProduct(v){ return String((v&&v.cat)||"").trim() || (CATS[0]||"Foodstuffs"); }
+function dmCategoryForProduct(v){
+  // Keep each product in the category selected by the admin.
+  const saved=String(v&&v.cat||"").trim();
+  if(!saved)return String(CATS[0]||"Foodstuffs");
+  const match=CATS.find(name=>String(name).trim().toLowerCase()===saved.toLowerCase());
+  return match||saved;
+}
 function normalizeFB(v,key){
-  v=v||{};
   let price=Number(v.price||0), oldP=Number(v.oldPrice||v.old||price);
   let disc=v.disc||(oldP>price?"-"+Math.round((1-price/oldP)*100)+"%":"");
-  return {id:key,_key:key,name:v.name||"",price:price,old:oldP,oldPrice:oldP,cat:String(v.cat||"").trim()||(CATS[0]||"Foodstuffs"),disc:disc,rate:v.rate||"4.8",img:v.img||"",emoji:v.emoji||"🛒",featuredOrder:Number(v.featuredOrder||0)};
+  return {id:key,_key:key,name:v.name||"",price:price,old:oldP,oldPrice:oldP,cat:String(v.cat||"").trim(),disc:disc,rate:v.rate||"4.8",img:v.img||"",emoji:v.emoji||"🛒",featuredOrder:Number(v.featuredOrder||0)};
 }
 
 const DM_FEATURED_PRODUCTS=[
@@ -423,24 +428,6 @@ function renderCustomerAds(){
   });
 }
 if(db){
-  function refreshCustomerCategoryIndex(){
-    const configured=Array.isArray(dmCategories)?dmCategories:[];
-    const byName=new Map();
-    configured.forEach(c=>{
-      const name=String(c&&c.name||"").trim();
-      if(name)byName.set(name.toLowerCase(),{...c,name});
-    });
-    (products||[]).forEach(p=>{
-      const name=String(p&&p.cat||"").trim();
-      if(name&&!byName.has(name.toLowerCase())){
-        byName.set(name.toLowerCase(),{id:"product-"+name.toLowerCase().replace(/[^a-z0-9]+/g,"-"),name,img:"https://images.unsplash.com/photo-1542838132-92c53300491e?w=600"});
-      }
-    });
-    dmCategories=Array.from(byName.values());
-    CATS=dmCategories.map(c=>c.name);
-    dmCategoryConfig=dmCategories[0]||{name:"Foodstuffs",img:""};
-    if(activeCat!=="All"&&!CATS.includes(activeCat))activeCat="All";
-  }
   db.ref("settings/categories").on("value",snap=>{
     const raw=snap.val()||{};
     let list=Object.keys(raw).map(id=>({id,...raw[id]})).filter(c=>c.name);
@@ -448,11 +435,13 @@ if(db){
       db.ref("settings/category").once("value").then(oldSnap=>{
         const legacy=oldSnap.val()||{name:"Foodstuffs",img:"https://images.unsplash.com/photo-1542838132-92c53300491e?w=600"};
         dmCategories=[{id:"foodstuffs",name:String(legacy.name||"Foodstuffs"),img:String(legacy.img||"https://images.unsplash.com/photo-1542838132-92c53300491e?w=600")}];
-        dmCategoryConfig=dmCategories[0];refreshCustomerCategoryIndex();render();
-      }).catch(()=>{refreshCustomerCategoryIndex();render();});
+        dmCategoryConfig=dmCategories[0];CATS=dmCategories.map(c=>c.name);render();
+      }).catch(()=>{CATS=dmCategories.map(c=>c.name);render();});
       return;
     }
-    dmCategories=list;refreshCustomerCategoryIndex();render();
+    dmCategories=list;CATS=list.map(c=>String(c.name));dmCategoryConfig=dmCategories[0]||{name:"Foodstuffs",img:""};
+    if(activeCat!=="All"&&!CATS.includes(activeCat))activeCat="All";
+    render();
   },err=>console.warn("Category settings could not be loaded",err));
   db.ref("ads").on("value",snap=>{
     const values=snap.val()||{};
@@ -463,10 +452,10 @@ if(db){
     let v=snap.val();
     if(!v || !Object.keys(v).length){
       if(!_seeding){ _seeding=true; DEFAULT_PRODUCTS.forEach(p=>{ db.ref("products").push({name:p.name,price:p.price,oldPrice:p.old,old:p.old,cat:p.cat,img:p.img,emoji:"🛒",disc:p.disc,rate:p.rate}); }); }
-      products=[...DEFAULT_PRODUCTS]; refreshCustomerCategoryIndex(); render(); ensureFeaturedCatalog(); return;
+      products=[...DEFAULT_PRODUCTS]; render(); ensureFeaturedCatalog(); return;
     }
     products=Object.keys(v).map(k=>normalizeFB(v[k],k));
-    refreshCustomerCategoryIndex();render(); ensureFeaturedCatalog();
+    render(); ensureFeaturedCatalog();
   });
 }
 renderCustomerAds();
@@ -578,15 +567,23 @@ async function logout(){
 }
 function enterStore(){let cur=JSON.parse(localStorage.getItem("dm_current")||"null");if(!cur)return;document.body.classList.add("dm-store-active");authPage.style.display="none";storePage.classList.remove("hidden");let nav=document.getElementById("bottomNav");if(nav)nav.style.display="flex";let hd=document.getElementById("topHeader");if(hd)hd.style.display="flex";let lv=document.getElementById("liveDot");if(lv)lv.style.display="block";let wa=document.getElementById("waFloat");if(wa)wa.style.display="flex";welcomeName.innerText="Hi, "+cur.name+" 👋";accountInfo.innerHTML=`<b>${cur.name}</b><br>Phone: ${cur.phone}<br>Email: ${cur.email||""}<br><br><a href="https://wa.me/2349011231657?text=Hello%20Dynamic%20Mart!%20I%20need%20help" target="_blank" style="display:block;text-align:center;background:#25D366;color:#fff;padding:12px;border-radius:10px;text-decoration:none;font-weight:800;margin-bottom:10px">💬 WhatsApp Support — 09011231657</a><button class="btn" onclick="showPage('orders')">📦 Track My Order</button>`;render();loadMyOrders()}
 function showPage(p,el){storePage.classList.toggle("hidden",p!=="home");categoriesPage.classList.toggle("hidden",p!=="categories");ordersPage.classList.toggle("hidden",p!=="orders");accountPage.classList.toggle("hidden",p!=="account");if(el){document.querySelectorAll(".bottom div").forEach(d=>d.classList.remove("active"));el.classList.add("active")}if(p==="orders")loadMyOrders();if(p==="categories")renderCatsPage();window.scrollTo(0,0)}
-function setCat(c){activeCat=c;render();renderSidebar();document.getElementById("products").scrollIntoView()}
+function setCat(c){activeCat=c;render();renderSidebar();const target=document.getElementById("products");if(target)target.scrollIntoView({behavior:"smooth",block:"start"})}
+function openCategory(category){
+  activeCat=String(category||"All");
+  showPage("home");
+  render();
+  renderSidebar();
+  const target=document.getElementById("products");
+  if(target)target.scrollIntoView({behavior:"smooth",block:"start"});
+}
 function renderSidebar(){sidebar.innerHTML=`<div class="${activeCat==="All"?"active":""}" onclick="setCat('All')">📂 All Categories</div>`+CATS.map(c=>`<div class="${activeCat===c?"active":""}" onclick="setCat(${JSON.stringify(c)})">› ${c}</div>`).join("")}
 function renderCatsPage(){
-  const cards=dmCategories.map(c=>`<div class="cat" onclick="setCat(${JSON.stringify(c.name)});showPage('home')"><img src="${c.img||"https://images.unsplash.com/photo-1542838132-92c53300491e?w=600"}" alt="${c.name}" loading="lazy"><p>${c.name}</p></div>`).join("");
+  const cards=dmCategories.map(c=>`<div class="cat" role="button" tabindex="0" onclick="openCategory(${JSON.stringify(c.name)})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openCategory(${JSON.stringify(c.name)})}"><img src="${c.img||"https://images.unsplash.com/photo-1542838132-92c53300491e?w=600"}" alt="${c.name}" loading="lazy"><p>${c.name}</p></div>`).join("");
   catGrid.innerHTML=cards;catGrid2.innerHTML=cards;catProducts.innerHTML=products.map(p=>cardHTML(p)).join("");
 }
 function getQty(id){let f=cart.find(x=>String(x.id)===String(id));return f?f.qty:0}
 function cardHTML(p){let q=getQty(p.id);return `<div class="card"><span class="disc">${p.disc||""}</span><span class="qty-badge ${q>0?"show":""}">${q}</span><span class="wish-mark" aria-hidden="true">♡</span><img src="${p.img}" alt="${p.name}" loading="lazy" onerror="this.src='https://via.placeholder.com/400?text=Dynamic+Mart'"><h3>${p.name}</h3><div class="product-category">${p.cat||""}</div><div class="price">₦${Number(p.price).toLocaleString()} <s>₦${Number(p.old||0).toLocaleString()}</s></div><div class="rate">⭐ ${p.rate||""}</div><button onclick="add('${p.id}')">🛒 ${q>0?"Add More +":"Add to Cart"}</button></div>`}
-function render(){renderSidebar();renderCatsPage();let q=search.value.toLowerCase().trim(),list=products.filter(p=>(activeCat==="All"||dmCategoryForProduct(p).toLowerCase()===activeCat.toLowerCase())&&((p.name||"").toLowerCase().includes(q)||dmCategoryForProduct(p).toLowerCase().includes(q)));list.sort((a,b)=>(Number(a.featuredOrder||0)||999)-(Number(b.featuredOrder||0)||999));shop.innerHTML=list.map(cardHTML).join("")||"<p style='padding:20px;text-align:center;color:#888'>No products found</p>";let c=cart.reduce((a,b)=>a+b.qty,0);cartCount.innerText=c;cartCount2.innerText=c}
+function render(){renderSidebar();renderCatsPage();let q=search.value.toLowerCase(),list=products.filter(p=>(activeCat==="All"||dmCategoryForProduct(p)===activeCat)&&p.name.toLowerCase().includes(q));list.sort((a,b)=>(Number(a.featuredOrder||0)||999)-(Number(b.featuredOrder||0)||999));shop.innerHTML=list.map(cardHTML).join("")||"<p style='padding:20px;text-align:center;color:#888'>No products found</p>";let c=cart.reduce((a,b)=>a+b.qty,0);cartCount.innerText=c;cartCount2.innerText=c}
 function add(id){let f=cart.find(x=>String(x.id)===String(id));if(f)f.qty++;else cart.push({id:id,qty:1});localStorage.setItem("dm_cart",JSON.stringify(cart));render()}
 function changeCart(id,d){let f=cart.find(x=>String(x.id)===String(id));if(!f)return;f.qty+=d;if(f.qty<=0)cart=cart.filter(x=>String(x.id)!==String(id));localStorage.setItem("dm_cart",JSON.stringify(cart));render();openCart(true)}
 function openCart(keep){let html="",tot=0;if(cart.length===0)html="<p>Your order list is empty. Tap Add to add products.</p>";cart.forEach(it=>{let p=products.find(x=>String(x.id)===String(it.id));if(!p)return;tot+=p.price*it.qty;html+=`<div class="cart-row"><div><b>${p.name}</b><br>₦${p.price.toLocaleString()} x ${it.qty} = <b>₦${(p.price*it.qty).toLocaleString()}</b></div><div><button onclick="changeCart('${p.id}',1)" style="width:auto;padding:6px 10px">+</button> <button onclick="changeCart('${p.id}',-1)" style="width:auto;padding:6px 10px">-</button></div></div>`});document.getElementById("cartItems").innerHTML=html;document.getElementById("cartTotal").innerText="Total: ₦"+tot.toLocaleString();cartModal.classList.add("open")}
