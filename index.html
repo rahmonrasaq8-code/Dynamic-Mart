@@ -251,33 +251,15 @@ body{background:#f5f7ff;color:#101b49}
 #storePage .cat img{height:110px!important;object-fit:cover!important}
 
 
-/* Customer dashboard fit-and-readability refinements — preserve existing Dynamic Mart styling */
-#storePage #products .grid,#storePage .grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}
-#storePage .cats{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px!important}
-#storePage .cat{max-width:none!important;min-width:0!important}
-#storePage .card h3{font-size:clamp(12px,1.1vw,15px)!important;min-height:42px!important;overflow-wrap:normal!important}
-#storePage .card .price{font-size:clamp(12px,1.35vw,17px)!important}
-#storePage .card button{font-size:clamp(10px,1vw,13px)!important;padding:9px 5px!important}
+/* Customer dashboard fit refinements — retain the original shop/category layouts */
 #ordersPage,#accountPage,#categoriesPage{width:100%;max-width:1100px;margin:0 auto;padding-left:14px;padding-right:14px}
 #myOrders{width:100%;max-width:100%;margin:0 auto}
 .ordercard{width:100%;overflow:hidden;overflow-wrap:anywhere}
 .track{max-width:100%}
 @media(max-width:800px){
- #storePage #products .grid,#storePage .grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
- #storePage .card img{height:clamp(120px,34vw,175px)!important;padding:7px!important}
- #storePage .card h3{font-size:13px!important;min-height:40px!important;padding:7px 8px 0!important}
- #storePage .card .price{font-size:15px!important;padding:5px 8px!important}
- #storePage .card .price s{font-size:10px!important}
- #storePage .card .rate{font-size:10px!important;padding:0 8px 3px!important}
- #storePage .card button{width:calc(100% - 14px)!important;margin:6px 7px!important;padding:9px 5px!important;font-size:11px!important}
- #storePage .cats{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
- #storePage .cat img{height:90px!important}
  #ordersPage,#accountPage,#categoriesPage{padding-left:10px;padding-right:10px}
  .ordercard{padding:12px!important;font-size:13px}
  .steps{min-width:290px}
-}
-@media(min-width:801px) and (max-width:1100px){
- #storePage #products .grid,#storePage .grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
 }
 </style>
 <meta name="theme-color" content="#0b3cc8">
