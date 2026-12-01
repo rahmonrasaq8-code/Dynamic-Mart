@@ -249,6 +249,36 @@ body{background:#f5f7ff;color:#101b49}
 #authPage .dm-auth-field input{border:0!important;outline:none!important;box-shadow:none!important;margin:0!important;padding:13px 2px!important;min-width:0;background:transparent}
 #authPage .dm-auth-field:focus-within{border-color:#155eef;box-shadow:0 0 0 3px rgba(21,94,239,.10)}
 #storePage .cat img{height:110px!important;object-fit:cover!important}
+
+
+/* Customer dashboard fit-and-readability refinements — preserve existing Dynamic Mart styling */
+#storePage #products .grid,#storePage .grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+#storePage .cats{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px!important}
+#storePage .cat{max-width:none!important;min-width:0!important}
+#storePage .card h3{font-size:clamp(12px,1.1vw,15px)!important;min-height:42px!important;overflow-wrap:normal!important}
+#storePage .card .price{font-size:clamp(12px,1.35vw,17px)!important}
+#storePage .card button{font-size:clamp(10px,1vw,13px)!important;padding:9px 5px!important}
+#ordersPage,#accountPage,#categoriesPage{width:100%;max-width:1100px;margin:0 auto;padding-left:14px;padding-right:14px}
+#myOrders{width:100%;max-width:100%;margin:0 auto}
+.ordercard{width:100%;overflow:hidden;overflow-wrap:anywhere}
+.track{max-width:100%}
+@media(max-width:800px){
+ #storePage #products .grid,#storePage .grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+ #storePage .card img{height:clamp(120px,34vw,175px)!important;padding:7px!important}
+ #storePage .card h3{font-size:13px!important;min-height:40px!important;padding:7px 8px 0!important}
+ #storePage .card .price{font-size:15px!important;padding:5px 8px!important}
+ #storePage .card .price s{font-size:10px!important}
+ #storePage .card .rate{font-size:10px!important;padding:0 8px 3px!important}
+ #storePage .card button{width:calc(100% - 14px)!important;margin:6px 7px!important;padding:9px 5px!important;font-size:11px!important}
+ #storePage .cats{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+ #storePage .cat img{height:90px!important}
+ #ordersPage,#accountPage,#categoriesPage{padding-left:10px;padding-right:10px}
+ .ordercard{padding:12px!important;font-size:13px}
+ .steps{min-width:290px}
+}
+@media(min-width:801px) and (max-width:1100px){
+ #storePage #products .grid,#storePage .grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}
 </style>
 <meta name="theme-color" content="#0b3cc8">
 <meta name="application-name" content="Dynamic Mart">
@@ -494,7 +524,7 @@ function normalizeOrder(v,key){
     total:Number(v.total||0), status:v.status||"Order Placed",
     date:v.date||"", createdAt:Number(v.createdAt||0),
     payment:v.payment||v.pay||"Moniepoint 4694070911", email:v.email||"",
-    paymentStatus:canonicalPaymentStatus(v.paymentStatus)
+    paymentStatus:canonicalPaymentStatus(v.paymentStatus), uid:v.uid||"", email:String(v.email||"").trim().toLowerCase()
   };
 }
 function flattenOrders(val){
@@ -523,7 +553,7 @@ async function signup(){
  if(pass.length<6){alert("Password must be at least 6 characters.");return}
  try{
    const credential=await auth.createUserWithEmailAndPassword(email,pass);
-   const profile={name,phone,email,createdAt:Date.now()};
+   const profile={name,phone,email,uid:credential.user.uid,createdAt:Date.now()};
    await db.ref("customerAccounts/"+credential.user.uid).set(profile);
    dmStartCustomerSession();
    localStorage.setItem("dm_current",JSON.stringify(profile));
@@ -550,7 +580,7 @@ async function login(){
    const snap=await db.ref("customerAccounts/"+credential.user.uid).once("value");
    const profile=snap.val();
    if(!profile){await auth.signOut();alert("Your customer profile could not be found. Please contact support.");return}
-   dmStartCustomerSession();localStorage.setItem("dm_current",JSON.stringify(profile));enterStore();
+   profile.uid=credential.user.uid;dmStartCustomerSession();localStorage.setItem("dm_current",JSON.stringify(profile));enterStore();
  }catch(e){
    const messages={"auth/user-not-found":"No account found. Please check your email or create an account.","auth/wrong-password":"Incorrect email or password.","auth/invalid-credential":"Incorrect email or password.","auth/too-many-requests":"Too many attempts. Please wait and try again."};
    alert(messages[e.code]||("Login failed: "+(e.message||"Please try again.")));
@@ -614,8 +644,8 @@ function closeCart(){cartModal.classList.remove("open")}
 function checkout(){let name=coName.value.trim(),phone=coPhone.value.trim(),addr=coAddr.value.trim();let ok=true;if(!name){eName.classList.add("show");coName.classList.add("error");ok=false}else{eName.classList.remove("show");coName.classList.remove("error")}if(!phone||phone.replace(/\D/g,"").length<10){ePhone.classList.add("show");coPhone.classList.add("error");ok=false}else{ePhone.classList.remove("show");coPhone.classList.remove("error")}if(!addr){eAddr.classList.add("show");coAddr.classList.add("error");ok=false}else{eAddr.classList.remove("show");coAddr.classList.remove("error")}if(!ok)return;if(cart.length===0){alert("Cart is empty");return}let items=cart.map(it=>{let p=products.find(x=>String(x.id)===String(it.id));return {name:p?p.name:"Product",qty:it.qty,price:p?p.price:0}});let total=items.reduce((a,b)=>a+b.price*b.qty,0);let order={id:"DM-"+Date.now().toString().slice(-6),name:name,customer:name,fullName:name,phone:phone,address:addr,deliveryAddress:addr,items:items.map(i=>i.name+" x "+i.qty).join(", "),itemsArr:items,total:total,status:"Order Placed",paymentStatus:"Pending Payment (Processing)",payment:"Moniepoint 4694070911",email:(auth&&auth.currentUser&&auth.currentUser.email)||"",uid:(auth&&auth.currentUser&&auth.currentUser.uid)||"",date:new Date().toLocaleString(),createdAt:Date.now()};
 pushToCloud(order).then(()=>{cart=[];localStorage.setItem("dm_cart",JSON.stringify(cart));render();closeCart();alert("Order placed! Payment Status: Pending Payment (Processing). Check Track My Order.");showPage('orders');loadMyOrders();}).catch(e=>alert("Error: "+e.message));}
 function loadMyOrders(){let cur=JSON.parse(localStorage.getItem("dm_current")||"null");let list=document.getElementById("myOrders");if(!cur){list.innerHTML="<p>Please login first</p>";return}
-let myPhone=normPhone(cur.phone);
-let mine=allOrders.filter(o=> normPhone(o.phone)===myPhone || normPhone(o.customer)===myPhone);
+let myPhone=normPhone(cur.phone), myEmail=String(cur.email||"").trim().toLowerCase(), myUid=(auth&&auth.currentUser&&auth.currentUser.uid)||cur.uid||"";
+let mine=allOrders.filter(o=>(myUid&&o.uid===myUid)||(myEmail&&String(o.email||"").trim().toLowerCase()===myEmail)||(myPhone&&normPhone(o.phone)===myPhone));
 if(!mine.length){list.innerHTML="<p style='text-align:center;color:#888;background:#fff;padding:16px;border-radius:12px'>No orders yet. Go to Home and order.</p>";return}
 mine.sort((a,b)=>b.createdAt-a.createdAt);list.innerHTML=mine.map(o=>{let idx=STAGES.indexOf(o.status);if(idx<0)idx=0;let pct=(idx/(STAGES.length-1))*100;let stepsHTML=STAGES.map((s,i)=>`<div class="step ${i<idx?"done":i===idx?"current":""}"><div class="circle">${STAGE_ICONS[i]}</div><span>${s}</span></div>`).join("");let pay=canonicalPaymentStatus(o.paymentStatus);let payColor=pay==="Payment received"?"#16a34a":pay==="Payment failed"?"#dc2626":pay==="Payment not initiated"?"#64748b":"#d97706";return `<div class="ordercard"><b>Order #${o.id}</b> - ${o.date}<br><span class="paybadge" style="background:${payColor}">● ${pay}</span><p style="margin:8px 0;font-size:13px"><b>${o.name||o.customer}</b> - ${o.phone}<br>${o.items}<br><b>Total: ₦${Number(o.total).toLocaleString()}</b><br>Payment: Moniepoint 4694070911<br>Delivery Address: ${o.address||o.deliveryAddress||""}</p><div class="track"><div class="steps"><div class="line" style="width:${pct}%"></div>${stepsHTML}</div></div><small>● Orange is now on <b>${o.status}</b> — ${o.status==="Order Placed"?"Waiting for admin to confirm.":o.status==="Confirmed"?"Admin confirmed! Preparing your order.":o.status==="Shipped"?"Your order is on the way!":"Delivered. Thank you!"}</small></div>`}).join("")}
 let myOrdersRef=null;
@@ -630,29 +660,14 @@ function watchMyOrders(uid){
    if(typeof liveDot!=="undefined" && liveDot) liveDot.innerText="● LIVE - Connected";
  },err=>{console.warn("Order tracking unavailable",err);});
 }
-// Customer sessions end at 2:00 AM Africa/Lagos each day.
+// Keep customers signed in across app/browser restarts. Firebase LOCAL
+// persistence remembers the authenticated customer until they explicitly log out.
 const DM_SESSION_KEY="dm_customer_session_started";
-function dmNextTwoAM(now=new Date()){
- const d=new Date(now);
- d.setHours(2,0,0,0);
- if(now.getTime()>=d.getTime()) d.setDate(d.getDate()+1);
- return d.getTime();
-}
-function dmSessionExpired(){
- const started=Number(localStorage.getItem(DM_SESSION_KEY)||0);
- if(!started)return false;
- return Date.now()>=dmNextTwoAM(new Date(started));
-}
 function dmStartCustomerSession(){
- localStorage.setItem(DM_SESSION_KEY,String(Date.now()));
+ if(!localStorage.getItem(DM_SESSION_KEY))localStorage.setItem(DM_SESSION_KEY,String(Date.now()));
 }
 async function dmEnforceCustomerSession(){
- if(dmSessionExpired()){
-   localStorage.removeItem(DM_SESSION_KEY);
-   localStorage.removeItem("dm_current");
-   if(auth&&auth.currentUser){try{await auth.signOut();}catch(e){console.warn("Scheduled sign-out:",e);}}
-   return true;
- }
+ // Do not expire valid customer sessions on a daily timer.
  return false;
 }
 let saved=JSON.parse(localStorage.getItem("dm_current")||"null");
@@ -660,7 +675,7 @@ if(auth){
  auth.onAuthStateChanged(async user=>{
    if(user&&db){
      if(await dmEnforceCustomerSession()){render();return;}
-     if(!localStorage.getItem(DM_SESSION_KEY))dmStartCustomerSession();try{let snap=await db.ref("customerAccounts/"+user.uid).once("value");let profile=snap.val();if(profile){localStorage.setItem("dm_current",JSON.stringify(profile));watchMyOrders(user.uid);enterStore();}else{watchMyOrders(null);localStorage.removeItem("dm_current");render();}}catch(e){console.warn("Could not restore customer profile",e);render();}}
+     if(!localStorage.getItem(DM_SESSION_KEY))dmStartCustomerSession();try{let snap=await db.ref("customerAccounts/"+user.uid).once("value");let profile=snap.val();if(profile){profile.uid=user.uid;localStorage.setItem("dm_current",JSON.stringify(profile));watchMyOrders(user.uid);enterStore();}else{watchMyOrders(null);localStorage.removeItem("dm_current");render();}}catch(e){console.warn("Could not restore customer profile",e);render();}}
    else if(!user){if(myOrdersRef){myOrdersRef.off();myOrdersRef=null;}allOrders=[];saveOrdersLocal(allOrders);localStorage.removeItem("dm_current");authPage.style.display="flex";storePage.classList.add("hidden");render();}
  });
 }else{localStorage.removeItem("dm_current");render();}
