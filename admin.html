@@ -229,9 +229,25 @@ async function importCatalogData(catalog){
  }catch(e){console.error("Catalogue import failed",e);const status=document.getElementById("catalogImportStatus");if(status)status.textContent="Import failed: "+(e&&e.message?e.message:"Please check the JSON file and Firebase connection.");alert("Catalogue import failed: "+(e&&e.message?e.message:"Please check the file and try again."));}
 }
 async function saveProd(){
- try{const name=document.getElementById("pName").value.trim(),price=Number(document.getElementById("pPrice").value),oldPrice=Number(document.getElementById("pOld").value)||0,cat=document.getElementById("pCat").value.trim()||"Foodstuffs";let img=document.getElementById("pImg").value.trim();const emoji=document.getElementById("pEmoji").value.trim()||"🛒",key=document.getElementById("pKey").value,file=document.getElementById("pFile").files[0];
- if(!name||!Number.isFinite(price)||price<=0){alert("Enter a product name and a valid price greater than zero.");return;}if(file)img=await fileToB64(file);if(img&&!/^https?:\/\//i.test(img)&&!/^data:image\//i.test(img)){alert("Enter a valid image URL or upload an image.");return;}
- const data={name,price,oldPrice,old:oldPrice,cat,img,emoji,disc:"",rate:"4.8",updatedAt:Date.now()};if(key)await db.ref("products/"+key).update(data);else await db.ref("products").push({...data,createdAt:Date.now()});alert("Product saved successfully.");clearProd();
+ try{
+  if(!db)throw new Error("The shop database is not connected. Refresh the admin page and try again.");
+  const name=document.getElementById("pName").value.trim();
+  const price=Number(document.getElementById("pPrice").value);
+  const oldPrice=Number(document.getElementById("pOld").value)||0;
+  const cat=document.getElementById("pCat").value.trim()||"Foodstuffs";
+  const key=document.getElementById("pKey").value;
+  const file=document.getElementById("pFile").files[0];
+  const emoji=document.getElementById("pEmoji").value.trim()||"🛒";
+  let img=document.getElementById("pImg").value.trim();
+  if(!name||!Number.isFinite(price)||price<=0){alert("Enter a product name and a valid price greater than zero.");return;}
+  if(file)img=await fileToB64(file);
+  if(key&&!img&&!file){const old=products.find(x=>x._key===key);img=old?(old.img||old.image||old.imageUrl||old.photo||""):"";}
+  if(img&&!/^https?:\/\//i.test(img)&&!/^data:image\//i.test(img)){alert("Enter a valid image URL or upload an image.");return;}
+  const data={name,price,oldPrice,old:oldPrice,cat,img, image:img, imageUrl:img, emoji,disc:"",rate:"4.8",updatedAt:Date.now()};
+  if(key)await db.ref("products/"+key).update(data);
+  else await db.ref("products").push({...data,createdAt:Date.now()});
+  alert(img?"Product and picture saved successfully.":"Product saved. Add a picture URL or choose an image file if you want a product picture.");
+  clearProd();
  }catch(e){showSaveError("Save product",e);}
 }
 function editProd(k){ let p=products.find(x=>x._key===k); if(!p)return; document.getElementById("pName").value=p.name||""; document.getElementById("pPrice").value=p.price||""; document.getElementById("pOld").value=p.oldPrice||p.old||""; document.getElementById("pCat").value=p.cat||""; document.getElementById("pImg").value=p.img||""; document.getElementById("pEmoji").value=p.emoji||""; document.getElementById("pKey").value=k; document.getElementById("ptitle").innerText="✏️ Edit: "+(p.name||""); showTab('p'); window.scrollTo({top:0,behavior:"smooth"}); }
