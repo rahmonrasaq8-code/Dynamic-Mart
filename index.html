@@ -288,7 +288,7 @@ body{background:#f5f7ff;color:#101b49}
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
 <script>
 const firebaseConfig={apiKey:"AIzaSyBrPvH3MUHQk5uW1GPnl1lOwPSKFwUKC7Q",authDomain:"dynamic-mart1.firebaseapp.com",databaseURL:"https://dynamic-mart1-default-rtdb.firebaseio.com",projectId:"dynamic-mart1",storageBucket:"dynamic-mart1.firebasestorage.app",messagingSenderId:"379607397",appId:"1:379607397:web:c2d18726a1fc9978a9a98c"};
-let db=null, auth=null; try{firebase.initializeApp(firebaseConfig); db=firebase.database(); auth=firebase.auth(); auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(e=>console.warn("Auth persistence:",e));}catch(e){console.log("Firebase error",e)}
+let db=null, auth=null, dmAuthReady=Promise.resolve(); try{firebase.initializeApp(firebaseConfig); db=firebase.database(); auth=firebase.auth(); dmAuthReady=auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(e=>{console.warn("Auth persistence:",e);throw e;});}catch(e){console.log("Firebase error",e)}
 let CATS=["Foodstuffs"];
 let dmCategories=[{id:"foodstuffs",name:"Foodstuffs",img:"https://images.unsplash.com/photo-1542838132-92c53300491e?w=600"}];
 let dmCategoryConfig=dmCategories[0];
@@ -536,6 +536,7 @@ function pushToCloud(singleOrder){
 function showLogin(){signupBox.classList.add("hidden");loginBox.classList.remove("hidden")}
 function showSignup(){loginBox.classList.add("hidden");signupBox.classList.remove("hidden")}
 async function signup(){
+ try{await dmAuthReady;}catch(e){alert("Secure sign-in storage is unavailable in this browser. Please enable website data and try again.");return}
  let name=suName.value.trim(),phone=suPhone.value.trim(),email=suEmail.value.trim().toLowerCase(),pass=suPass.value;
  if(!name||!phone||!email||!pass){alert("Please fill in your name, phone, email and password.");return}
  if(!auth||!db){alert("Account service is temporarily unavailable. Please try again later.");return}
@@ -561,6 +562,7 @@ async function resetPassword(){
  catch(e){alert(e.code==="auth/user-not-found"?"No account was found with that email.":("Could not send reset email: "+(e.message||"Please try again.")));}
 }
 async function login(){
+ try{await dmAuthReady;}catch(e){alert("Secure sign-in storage is unavailable in this browser. Please enable website data and try again.");return}
  let email=liEmail.value.trim().toLowerCase(),pass=liPass.value;
  if(!email||!pass){alert("Enter your email address and password.");return}
  if(!auth||!db){alert("Account service is temporarily unavailable. Please try again later.");return}
@@ -661,12 +663,12 @@ async function dmEnforceCustomerSession(){
 }
 let saved=JSON.parse(localStorage.getItem("dm_current")||"null");
 if(auth){
- auth.onAuthStateChanged(async user=>{
+ dmAuthReady.then(()=>auth.onAuthStateChanged(async user=>{
    if(user&&db){
      if(await dmEnforceCustomerSession()){render();return;}
      if(!localStorage.getItem(DM_SESSION_KEY))dmStartCustomerSession();try{let snap=await db.ref("customerAccounts/"+user.uid).once("value");let profile=snap.val();if(profile){profile.uid=user.uid;localStorage.setItem("dm_current",JSON.stringify(profile));watchMyOrders(user.uid);enterStore();}else{watchMyOrders(null);localStorage.removeItem("dm_current");render();}}catch(e){console.warn("Could not restore customer profile",e);render();}}
    else if(!user){if(myOrdersRef){myOrdersRef.off();myOrdersRef=null;}allOrders=[];saveOrdersLocal(allOrders);localStorage.removeItem("dm_current");authPage.style.display="flex";storePage.classList.add("hidden");render();}
- });
+ })).catch(e=>{console.warn("Dynamic Mart could not initialize persistent sign-in:",e);authPage.style.display="flex";storePage.classList.add("hidden");render();});
 }else{localStorage.removeItem("dm_current");render();}
 </script>
 <script>
