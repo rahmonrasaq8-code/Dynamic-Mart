@@ -520,6 +520,13 @@ function flattenOrders(val){
   return out;
 }
 function saveOrdersLocal(o){allOrders=o;localStorage.setItem("dm_orders",JSON.stringify(o));localStorage.setItem("orders",JSON.stringify(o))}
+// Dynamic Mart order confirmation email endpoint (Google Apps Script + Brevo).
+const DM_EMAIL_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyC4VGhMsL84MWM8N4uCa_8QLqBfYrgEteCcDV2oE6ShER75WPlE55I5p1dtt97G_E/exec";
+function dmSendNewOrderEmail(orderId){
+ const user=auth&&auth.currentUser;
+ if(!user||!orderId||!DM_EMAIL_WEB_APP_URL) return;
+ user.getIdToken().then(idToken=>fetch(DM_EMAIL_WEB_APP_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify({event:"new_order",idToken:idToken,uid:user.uid,orderId:String(orderId)})})).catch(err=>console.warn("Order confirmation email could not be started:",err));
+}
 function pushToCloud(singleOrder){
  if(!db || !auth || !auth.currentUser) return Promise.reject(new Error("Please sign in before placing an order."));
  const uid=auth.currentUser.uid;
@@ -624,7 +631,7 @@ function changeCart(id,d){let f=cart.find(x=>String(x.id)===String(id));if(!f)re
 function openCart(keep){let html="",tot=0;if(cart.length===0)html="<p>Your order list is empty. Tap Add to add products.</p>";cart.forEach(it=>{let p=products.find(x=>String(x.id)===String(it.id));if(!p)return;tot+=p.price*it.qty;html+=`<div class="cart-row"><div><b>${p.name}</b><br>₦${p.price.toLocaleString()} x ${it.qty} = <b>₦${(p.price*it.qty).toLocaleString()}</b></div><div><button onclick="changeCart('${p.id}',1)" style="width:auto;padding:6px 10px">+</button> <button onclick="changeCart('${p.id}',-1)" style="width:auto;padding:6px 10px">-</button></div></div>`});document.getElementById("cartItems").innerHTML=html;document.getElementById("cartTotal").innerText="Total: ₦"+tot.toLocaleString();cartModal.classList.add("open")}
 function closeCart(){cartModal.classList.remove("open")}
 function checkout(){let name=coName.value.trim(),phone=coPhone.value.trim(),addr=coAddr.value.trim();let ok=true;if(!name){eName.classList.add("show");coName.classList.add("error");ok=false}else{eName.classList.remove("show");coName.classList.remove("error")}if(!phone||phone.replace(/\D/g,"").length<10){ePhone.classList.add("show");coPhone.classList.add("error");ok=false}else{ePhone.classList.remove("show");coPhone.classList.remove("error")}if(!addr){eAddr.classList.add("show");coAddr.classList.add("error");ok=false}else{eAddr.classList.remove("show");coAddr.classList.remove("error")}if(!ok)return;if(cart.length===0){alert("Cart is empty");return}let items=cart.map(it=>{let p=products.find(x=>String(x.id)===String(it.id));return {name:p?p.name:"Product",qty:it.qty,price:p?p.price:0}});let total=items.reduce((a,b)=>a+b.price*b.qty,0);let order={id:"DM-"+Date.now().toString().slice(-6),name:name,customer:name,fullName:name,phone:phone,address:addr,deliveryAddress:addr,items:items.map(i=>i.name+" x "+i.qty).join(", "),itemsArr:items,total:total,status:"Order Placed",paymentStatus:"Pending Payment (Processing)",payment:"Moniepoint 4694070911",email:(auth&&auth.currentUser&&auth.currentUser.email)||"",uid:(auth&&auth.currentUser&&auth.currentUser.uid)||"",date:new Date().toLocaleString(),createdAt:Date.now()};
-pushToCloud(order).then(()=>{cart=[];localStorage.setItem("dm_cart",JSON.stringify(cart));render();closeCart();alert("Order placed! Payment Status: Pending Payment (Processing). Check Track My Order.");showPage('orders');loadMyOrders();}).catch(e=>alert("Error: "+e.message));}
+pushToCloud(order).then(orderRef=>{dmSendNewOrderEmail(orderRef&&orderRef.key);cart=[];localStorage.setItem("dm_cart",JSON.stringify(cart));render();closeCart();alert("Order placed! Payment Status: Pending Payment (Processing). Check Track My Order.");showPage('orders');loadMyOrders();}).catch(e=>alert("Error: "+e.message));}
 function loadMyOrders(){let cur=JSON.parse(localStorage.getItem("dm_current")||"null");let list=document.getElementById("myOrders");if(!cur){list.innerHTML="<p>Please login first</p>";return}
 let myPhone=normPhone(cur.phone), myEmail=String(cur.email||"").trim().toLowerCase(), myUid=(auth&&auth.currentUser&&auth.currentUser.uid)||cur.uid||"";
 let mine=allOrders.filter(o=>(myUid&&o.uid===myUid)||(myEmail&&String(o.email||"").trim().toLowerCase()===myEmail)||(myPhone&&normPhone(o.phone)===myPhone));
