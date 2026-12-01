@@ -113,7 +113,7 @@ function adminPaymentStatus(value){const raw=String(value||"").trim();if(!raw||r
 function setPaymentStatus(k,status){const allowed=["Payment received","Payment failed","Payment not initiated"];if(!allowed.includes(status)){alert("Invalid payment status.");return;}if(!confirm("Set payment status to: "+status+"? The customer dashboard will update automatically."))return;db.ref(k).update({paymentStatus:status,paymentStatusUpdatedAt:Date.now()}).then(()=>alert("Payment status updated. The customer's dashboard will update automatically.")).catch(e=>alert("Could not update payment: "+e.message));}
 function delOrder(k){ if(!confirm("⚠️ Delete this order permanently?")) return; db.ref(k).remove().then(()=>{ orders=orders.filter(o=>o._key!==k);renderOrders();alert("Order deleted."); }).catch(e=>showSaveError("Delete order",e)); }
 function wa(k){ let o=orders.find(x=>x._key===k); if(!o)return; let msg="Hello "+(o.customer||"")+", Dynamic Mart! Your order #"+(o.id||"")+" is now: *"+(o.status||"")+"* Payment: *"+(o.paymentStatus||"")+"* Total: ₦"+Number(o.total||0).toLocaleString(); window.open("https://wa.me/234"+String(o.phone||"").replace(/\D/g,"").slice(-10)+"?text="+encodeURIComponent(msg),"_blank"); }
-function renderProds(){ document.getElementById("pcount").innerText=products.length; let l=document.getElementById("prodsList"); if(!products.length){l.innerHTML="<p style='text-align:center'>No products yet</p>";return;} l.innerHTML=products.map(p=>{ let img=p.img?`<img src="${p.img}" style="width:60px;height:60px;object-fit:cover;border-radius:10px">`:`<div style="width:60px;height:60px;background:#e3f2fd;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:28px">${p.emoji||"🛒"}</div>`; return `<div class="prod" style="display:flex;gap:10px;align-items:center">${img}<div style="flex:1"><b>${safeText(p.name)}</b>${p.unit?`<br><small>${safeText(p.unit)}</small>`:""}<br><b style="color:#1e88e5">${p.pricePending?"Price pending":"₦"+Number(p.price||0).toLocaleString()}</b><br><small>${safeText(p.cat||"")}</small></div><button onclick="editProd('${p._key}')" style="width:auto;padding:8px 12px">✏️</button><button onclick="delProd('${p._key}')" style="width:auto;padding:8px 12px;background:#fff;color:#f44336;border:1px solid #f44336">🗑</button></div>`; }).join(""); }
+function renderProds(){ document.getElementById("pcount").innerText=products.length; let l=document.getElementById("prodsList"); if(!products.length){l.innerHTML="<p style='text-align:center'>No products yet</p>";return;} l.innerHTML=products.map(p=>{ let img=p.img?`<img src="${p.img}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" style="width:60px;height:60px;object-fit:cover;border-radius:10px"><div style="display:none;width:60px;height:60px;background:#e3f2fd;border-radius:10px;align-items:center;justify-content:center;font-size:28px">${p.emoji||"🛒"}</div>`:`<div style="width:60px;height:60px;background:#e3f2fd;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:28px">${p.emoji||"🛒"}</div>`; return `<div class="prod" style="display:flex;gap:10px;align-items:center">${img}<div style="flex:1"><b>${safeText(p.name)}</b>${p.unit?`<br><small>${safeText(p.unit)}</small>`:""}<br><b style="color:#1e88e5">${p.pricePending?"Price pending":"₦"+Number(p.price||0).toLocaleString()}</b><br><small>${safeText(p.cat||"")}</small></div><button onclick="editProd('${p._key}')" style="width:auto;padding:8px 12px">✏️</button><button onclick="delProd('${p._key}')" style="width:auto;padding:8px 12px;background:#fff;color:#f44336;border:1px solid #f44336">🗑</button></div>`; }).join(""); }
 async function fileToB64(file){
  if(!file)return "";
  if(!file.type.startsWith("image/"))throw new Error("Please choose an image file.");
@@ -146,29 +146,35 @@ async function importCreamCatalogue(){
  const status=document.getElementById("creamImportStatus");
  try{
   if(!db){alert("Firebase is not connected. Please refresh and sign in again.");return;}
+  if(!Array.isArray(DM_CREAM_CATALOG_RAW)||!DM_CREAM_CATALOG_RAW.length)throw new Error("Cream catalogue data is missing.");
   const products=DM_CREAM_CATALOG_RAW.filter(p=>Number(p.price)>0);
   const pending=DM_CREAM_CATALOG_RAW.filter(p=>!(Number(p.price)>0));
-  if(!confirm("Import "+products.length+" priced cream and skincare products into the shared Dynamic Mart product database? Existing cream items with the same IDs will be updated, not duplicated."))return;
-  status.textContent="Importing cream and skincare products…";
-  const now=Date.now(), updates={};
+  const missing=products.filter(p=>!dmCreamImage(p)||!String(dmCreamImage(p)).startsWith("data:image/"));
+  if(missing.length)throw new Error("Picture data is missing for: "+missing.map(p=>p.name).join(", "));
+  if(!confirm("Repair and save all "+products.length+" cream product pictures directly to Firebase? Existing products will be updated, not duplicated."))return;
+  status.textContent="Saving product pictures one by one…";
+  const now=Date.now();
   const categoryKeyName=categoryKey("Creams & Skincare");
-  updates["settings/categories/"+categoryKeyName]={name:"Creams & Skincare",img:dmCreamImage({name:"Creams & Skincare",size:""}),updatedAt:now};
-  products.forEach(p=>{
-   const key=String(p.id).replace(/[^a-z0-9_-]/gi,"_");
-   updates["products/"+key]={
-    name:p.name,price:Number(p.price),oldPrice:Number(p.old)||0,old:Number(p.old)||0,
-    cat:"Creams & Skincare",img:dmCreamImage(p),emoji:p.emoji||"🧴",
-    unit:p.size||"",description:p.name+(p.size?" - "+p.size:""),
-    sku:key,disc:"",rate:"4.8",updatedAt:now
-   };
-  });
-  await db.ref().update(updates);
-  status.textContent="Import complete: "+products.length+" priced cream products added/updated in Firebase. "+pending.length+" item held back because its price is unconfirmed.";
-  alert("Creams & Skincare catalogue imported. You can edit the products and prices in the Products list. Garnier Sakura Glow Lotion was held back until its price is confirmed.");
+  await db.ref("settings/categories/"+categoryKeyName).update({name:"Creams & Skincare",img:dmCreamImage({name:"Creams & Skincare",size:""}),updatedAt:now});
+  let saved=0;
+  for(let i=0;i<products.length;i++){
+   const p=products[i], key=String(p.id).replace(/[^a-z0-9_-]/gi,"_");
+   const image=String(dmCreamImage(p));
+   const record={name:p.name,price:Number(p.price),oldPrice:Number(p.old)||0,old:Number(p.old)||0,cat:"Creams & Skincare",img:image,emoji:p.emoji||"🧴",unit:p.size||"",description:p.name+(p.size?" - "+p.size:""),sku:key,disc:"",rate:"4.8",updatedAt:now};
+   await db.ref("products/"+key).update(record);
+   saved++;
+   if(saved%5===0||saved===products.length)status.textContent="Saved "+saved+" of "+products.length+" product pictures…";
+  }
+  status.textContent="Checking saved pictures…";
+  const checks=await Promise.all(products.map(async p=>{const key=String(p.id).replace(/[^a-z0-9_-]/gi,"_");const snap=await db.ref("products/"+key+"/img").once("value");const val=snap.val();return !!(typeof val==="string"&&val.startsWith("data:image/png;base64,")&&val.length>1000);}));
+  const verified=checks.filter(Boolean).length;
+  if(verified!==products.length)throw new Error("Firebase saved only "+verified+" of "+products.length+" pictures. Please check your database write permissions and try again.");
+  status.textContent="Success: all "+verified+" product pictures saved and verified. "+pending.length+" unpriced item held back.";
+  alert("Success! All "+verified+" cream product pictures are saved in Firebase. Refresh the Products list in Admin and refresh the customer website to see them.");
  }catch(e){
-  console.error("Cream catalogue import failed",e);
-  status.textContent="Import failed: "+(e&&e.message?e.message:"Check Firebase connection and try again.");
-  alert("Cream catalogue import failed: "+(e&&e.message?e.message:"Please try again."));
+  console.error("Cream catalogue image repair failed",e);
+  status.textContent="Image repair failed: "+(e&&e.message?e.message:"Check Firebase connection and permissions.");
+  alert("Cream catalogue image repair failed: "+(e&&e.message?e.message:"Please check Firebase connection and permissions."));
  }
 }
 async function importBuiltInCatalog(){
