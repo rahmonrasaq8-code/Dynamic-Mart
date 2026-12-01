@@ -20,7 +20,14 @@ header{background:#0b3cc8;color:#fff;padding:10px 12px;display:flex;gap:10px;ali
 .badges{display:flex;gap:8px;padding:0 12px;flex-wrap:wrap}.badge{flex:1;min-width:140px;background:#fff;border-radius:10px;padding:10px;font-size:12px;font-weight:700;display:flex;gap:8px;align-items:center}
 .section{padding:16px 12px 0}.section h2{font-size:17px;display:flex;justify-content:space-between}
 .cats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}.cat{background:#fff;border-radius:10px;padding:8px;text-align:center;cursor:pointer}.cat img{width:100%;height:60px;object-fit:cover;border-radius:8px}.cat p{font-size:11px;margin-top:5px;font-weight:700}
-.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px}.card{background:#fff;border-radius:12px;overflow:hidden;position:relative}.card img{width:100%;height:130px;object-fit:cover}.disc{position:absolute;top:8px;left:8px;background:red;color:#fff;font-size:11px;padding:3px 7px;border-radius:10px;font-weight:800}.qty-badge{position:absolute;top:8px;right:8px;background:#0b3cc8;color:#fff;font-size:13px;font-weight:900;padding:5px 10px;border-radius:50%;display:none}.qty-badge.show{display:block}.card h3{font-size:13px;padding:8px 8px 0}.price{padding:4px 8px;font-weight:900;color:#0b3cc8}.price s{color:#999;font-weight:400;font-size:12px}.rate{font-size:11px;padding:0 8px;color:#f59e0b}.card button{margin:8px;width:calc(100% - 16px);padding:9px;background:#0b3cc8;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer}.card{animation:none!important;transition:none!important;transform:none!important}.card button{transition:background-color .12s ease,opacity .12s ease}.card button.is-selected{background:#15803d!important;color:#fff!important}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px}.card{background:#fff;border-radius:12px;overflow:hidden;position:relative}.card img{width:100%;height:130px;object-fit:cover}.disc{position:absolute;top:8px;left:8px;background:red;color:#fff;font-size:11px;padding:3px 7px;border-radius:10px;font-weight:800}.qty-badge{position:absolute;top:8px;right:8px;background:#0b3cc8;color:#fff;font-size:13px;font-weight:900;padding:5px 10px;border-radius:50%;display:none}.qty-badge.show{display:block}.card h3{font-size:13px;padding:8px 8px 0}.price{padding:4px 8px;font-weight:900;color:#0b3cc8}.price s{color:#999;font-weight:400;font-size:12px}.rate{font-size:11px;padding:0 8px;color:#f59e0b}.card button{margin:8px;width:calc(100% - 16px);padding:9px;background:#0b3cc8;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer}/* Stable product cards: selecting/removing must never move or animate the card */
+.card,.card *{animation:none!important;transform:none!important}
+.card{transition:none!important;will-change:auto;contain:layout style}
+.card:active,.card button:active{transform:none!important;animation:none!important}
+.card button{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:calc(100% - 16px);height:38px;min-height:38px;max-height:38px;margin:8px; padding:0 6px;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;transition:none!important;touch-action:manipulation}
+.card button.is-selected{background:#15803d!important;color:#fff!important}
+.qty-badge{width:28px;height:28px;padding:0;display:none;align-items:center;justify-content:center;line-height:28px}
+.qty-badge.show{display:flex}
 .banner{margin:14px 12px;background:linear-gradient(90deg,#0b3cc8,#2196f3);color:#fff;border-radius:12px;padding:14px;display:flex;justify-content:space-between;align-items:center}.banner button{background:#fff;color:#0b3cc8;border:none;padding:8px 14px;border-radius:20px;font-weight:800}
 .bottom{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;justify-content:space-around;padding:10px 0;border-top:1px solid #e5e7eb;z-index:20}.bottom div{text-align:center;font-size:11px;cursor:pointer;color:#666}.bottom div.active{color:#0b3cc8;font-weight:800}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;z-index:50}.modal.open{display:flex}.sheet{background:#fff;width:100%;max-height:90vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px}
@@ -642,7 +649,7 @@ function renderCatsPage(){
   catGrid.innerHTML=cards;catGrid2.innerHTML=cards;catProducts.innerHTML=products.map(p=>cardHTML(p)).join("");
 }
 function getQty(id){let f=cart.find(x=>String(x.id)===String(id));return f?f.qty:0}
-function cardHTML(p){let q=getQty(p.id);return `<div class="card" data-product-id="${String(p.id).replace(/&/g,"&amp;").replace(/"/g,"&quot;")}"><span class="disc">${p.disc||""}</span><span class="qty-badge ${q>0?"show":""}">${q}</span><img src="${p.img}" alt="${p.name}" loading="lazy" onerror="this.src='https://via.placeholder.com/400?text=Dynamic+Mart'"><h3>${p.name}</h3><div class="product-category">${p.cat||""}</div><div class="price">₦${Number(p.price).toLocaleString()} <s>₦${Number(p.old||0).toLocaleString()}</s></div><div class="rate">⭐ ${p.rate||""}</div><button class="${q>0?"is-selected":""}" onclick="add('${p.id}')">${q>0?"✓ Added · Remove":"🛒 Add to Cart"}</button></div>`}
+function cardHTML(p){let q=getQty(p.id);return `<div class="card" data-product-id="${String(p.id).replace(/&/g,"&amp;").replace(/"/g,"&quot;")}"><span class="disc">${p.disc||""}</span><span class="qty-badge ${q>0?"show":""}">${q}</span><img src="${p.img}" alt="${p.name}" loading="lazy" onerror="this.src='https://via.placeholder.com/400?text=Dynamic+Mart'"><h3>${p.name}</h3><div class="product-category">${p.cat||""}</div><div class="price">₦${Number(p.price).toLocaleString()} <s>₦${Number(p.old||0).toLocaleString()}</s></div><div class="rate">⭐ ${p.rate||""}</div><button type="button" aria-label="${q>0?"Remove from cart":"Add to cart"}: ${p.name}" class="${q>0?"is-selected":""}" onclick="add('${p.id}')">${q>0?"✓ Selected · Remove":"＋ Add to Cart"}</button></div>`}
 function render(){
   renderSidebar();renderCatsPage();
   const q=String(search.value||"").trim().toLowerCase();
@@ -662,13 +669,13 @@ function updateProductSelectionUI(){
     const badge=card.querySelector(".qty-badge");
     const button=card.querySelector("button");
     if(badge){badge.textContent=qty;badge.classList.toggle("show",qty>0)}
-    if(button){button.classList.toggle("is-selected",qty>0);button.textContent=qty>0?"✓ Added · Remove":"🛒 Add to Cart"}
+    if(button){button.classList.toggle("is-selected",qty>0);button.textContent=qty>0?"✓ Selected · Remove":"＋ Add to Cart";button.setAttribute("aria-label",qty>0?"Remove from cart":"Add to cart")}
   });
 }
 function saveCart(){localStorage.setItem("dm_cart",JSON.stringify(cart));updateProductSelectionUI()}
 function add(id){
   const exists=cart.some(x=>String(x.id)===String(id));
-  // Tapping an already-selected product removes it completely; it never makes the product card jump or rebuild.
+  // The same Home-page button toggles the item in/out of the cart; no page render or navigation occurs.
   if(exists)cart=cart.filter(x=>String(x.id)!==String(id));
   else cart.push({id:id,qty:1});
   saveCart();
