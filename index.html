@@ -20,7 +20,7 @@ header{background:#0b3cc8;color:#fff;padding:10px 12px;display:flex;gap:10px;ali
 .badges{display:flex;gap:8px;padding:0 12px;flex-wrap:wrap}.badge{flex:1;min-width:140px;background:#fff;border-radius:10px;padding:10px;font-size:12px;font-weight:700;display:flex;gap:8px;align-items:center}
 .section{padding:16px 12px 0}.section h2{font-size:17px;display:flex;justify-content:space-between}
 .cats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}.cat{background:#fff;border-radius:10px;padding:8px;text-align:center;cursor:pointer}.cat img{width:100%;height:60px;object-fit:cover;border-radius:8px}.cat p{font-size:11px;margin-top:5px;font-weight:700}
-.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px}.card{background:#fff;border-radius:12px;overflow:hidden;position:relative}.card img{width:100%;height:130px;object-fit:cover}.disc{position:absolute;top:8px;left:8px;background:red;color:#fff;font-size:11px;padding:3px 7px;border-radius:10px;font-weight:800}.qty-badge{position:absolute;top:8px;right:8px;background:#0b3cc8;color:#fff;font-size:13px;font-weight:900;padding:5px 10px;border-radius:50%;display:none}.qty-badge.show{display:block}.card h3{font-size:13px;padding:8px 8px 0}.price{padding:4px 8px;font-weight:900;color:#0b3cc8}.price s{color:#999;font-weight:400;font-size:12px}.rate{font-size:11px;padding:0 8px;color:#f59e0b}.card button{margin:8px;width:calc(100% - 16px);padding:9px;background:#0b3cc8;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px}.card{background:#fff;border-radius:12px;overflow:hidden;position:relative}.card img{width:100%;height:130px;object-fit:cover}.disc{position:absolute;top:8px;left:8px;background:red;color:#fff;font-size:11px;padding:3px 7px;border-radius:10px;font-weight:800}.qty-badge{position:absolute;top:8px;right:8px;background:#0b3cc8;color:#fff;font-size:13px;font-weight:900;padding:5px 10px;border-radius:50%;display:none}.qty-badge.show{display:block}.card h3{font-size:13px;padding:8px 8px 0}.price{padding:4px 8px;font-weight:900;color:#0b3cc8}.price s{color:#999;font-weight:400;font-size:12px}.rate{font-size:11px;padding:0 8px;color:#f59e0b}.card button{margin:8px;width:calc(100% - 16px);padding:9px;background:#0b3cc8;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer}.card{animation:none!important;transition:none!important;transform:none!important}.card button{transition:background-color .12s ease,opacity .12s ease}.card button.is-selected{background:#15803d!important;color:#fff!important}
 .banner{margin:14px 12px;background:linear-gradient(90deg,#0b3cc8,#2196f3);color:#fff;border-radius:12px;padding:14px;display:flex;justify-content:space-between;align-items:center}.banner button{background:#fff;color:#0b3cc8;border:none;padding:8px 14px;border-radius:20px;font-weight:800}
 .bottom{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;justify-content:space-around;padding:10px 0;border-top:1px solid #e5e7eb;z-index:20}.bottom div{text-align:center;font-size:11px;cursor:pointer;color:#666}.bottom div.active{color:#0b3cc8;font-weight:800}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;z-index:50}.modal.open{display:flex}.sheet{background:#fff;width:100%;max-height:90vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px}
@@ -522,10 +522,34 @@ function flattenOrders(val){
 function saveOrdersLocal(o){allOrders=o;localStorage.setItem("dm_orders",JSON.stringify(o));localStorage.setItem("orders",JSON.stringify(o))}
 // Dynamic Mart order confirmation email endpoint (Google Apps Script + Brevo).
 const DM_EMAIL_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyC4VGhMsL84MWM8N4uCa_8QLqBfYrgEteCcDV2oE6ShER75WPlE55I5p1dtt97G_E/exec";
-function dmSendNewOrderEmail(orderId){
+function dmPostEmailEvent(payload){
  const user=auth&&auth.currentUser;
- if(!user||!orderId||!DM_EMAIL_WEB_APP_URL) return;
- user.getIdToken().then(idToken=>fetch(DM_EMAIL_WEB_APP_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify({event:"new_order",idToken:idToken,uid:user.uid,orderId:String(orderId)})})).catch(err=>console.warn("Order confirmation email could not be started:",err));
+ if(!user||!DM_EMAIL_WEB_APP_URL) return Promise.resolve(false);
+ return user.getIdToken().then(idToken=>fetch(DM_EMAIL_WEB_APP_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify({...payload,idToken:idToken,uid:user.uid})})).then(()=>true).catch(err=>{console.warn("Dynamic Mart email notification could not be started:",err);return false;});
+}
+function dmSendNewOrderEmail(orderId){
+ if(!orderId) return;
+ dmPostEmailEvent({event:"new_order",orderId:String(orderId)});
+}
+// Send a notification when an existing order's status or payment status changes.
+// Ignore the initial Firebase snapshot to prevent emails for old updates.
+const dmSeenOrderStates={};
+function dmNotifyOrderChanges(uid,orders){
+ const user=auth&&auth.currentUser;
+ if(!user||!uid||uid!==user.uid||!Array.isArray(orders)) return;
+ orders.forEach(order=>{
+  const key=String(order._key||order.id||"");
+  if(!key) return;
+  const current={status:String(order.status||"Order Placed"),paymentStatus:canonicalPaymentStatus(order.paymentStatus)};
+  const previous=dmSeenOrderStates[key];
+  dmSeenOrderStates[key]=current;
+  if(!previous) return;
+  const changes={};
+  if(previous.status!==current.status) changes.status={from:previous.status,to:current.status};
+  if(previous.paymentStatus!==current.paymentStatus) changes.paymentStatus={from:previous.paymentStatus,to:current.paymentStatus};
+  if(!Object.keys(changes).length) return;
+  dmPostEmailEvent({event:"order_update",orderId:String(order._key||order.id),customerEmail:String(order.email||user.email||""),customerName:String(order.customer||order.name||""),changes:changes,status:current.status,paymentStatus:current.paymentStatus});
+ });
 }
 function pushToCloud(singleOrder){
  if(!db || !auth || !auth.currentUser) return Promise.reject(new Error("Please sign in before placing an order."));
@@ -618,7 +642,7 @@ function renderCatsPage(){
   catGrid.innerHTML=cards;catGrid2.innerHTML=cards;catProducts.innerHTML=products.map(p=>cardHTML(p)).join("");
 }
 function getQty(id){let f=cart.find(x=>String(x.id)===String(id));return f?f.qty:0}
-function cardHTML(p){let q=getQty(p.id);return `<div class="card"><span class="disc">${p.disc||""}</span><span class="qty-badge ${q>0?"show":""}">${q}</span><img src="${p.img}" alt="${p.name}" loading="lazy" onerror="this.src='https://via.placeholder.com/400?text=Dynamic+Mart'"><h3>${p.name}</h3><div class="product-category">${p.cat||""}</div><div class="price">₦${Number(p.price).toLocaleString()} <s>₦${Number(p.old||0).toLocaleString()}</s></div><div class="rate">⭐ ${p.rate||""}</div><button onclick="add('${p.id}')">🛒 ${q>0?"Add More +":"Add to Cart"}</button></div>`}
+function cardHTML(p){let q=getQty(p.id);return `<div class="card" data-product-id="${String(p.id).replace(/&/g,"&amp;").replace(/"/g,"&quot;")}"><span class="disc">${p.disc||""}</span><span class="qty-badge ${q>0?"show":""}">${q}</span><img src="${p.img}" alt="${p.name}" loading="lazy" onerror="this.src='https://via.placeholder.com/400?text=Dynamic+Mart'"><h3>${p.name}</h3><div class="product-category">${p.cat||""}</div><div class="price">₦${Number(p.price).toLocaleString()} <s>₦${Number(p.old||0).toLocaleString()}</s></div><div class="rate">⭐ ${p.rate||""}</div><button class="${q>0?"is-selected":""}" onclick="add('${p.id}')">${q>0?"✓ Added · Remove":"🛒 Add to Cart"}</button></div>`}
 function render(){
   renderSidebar();renderCatsPage();
   const q=String(search.value||"").trim().toLowerCase();
@@ -626,10 +650,30 @@ function render(){
   let list=products.filter(p=>(selected==="all"||dmCategoryForProduct(p).trim().toLowerCase()===selected)&&String(p.name||"").toLowerCase().includes(q));
   list.sort((a,b)=>(Number(a.featuredOrder||0)||999)-(Number(b.featuredOrder||0)||999));
   shop.innerHTML=list.map(cardHTML).join("")||"<p style='padding:20px;text-align:center;color:#888'>No products found in this category yet.</p>";
-  let c=cart.reduce((a,b)=>a+b.qty,0);cartCount.innerText=c;cartCount2.innerText=c;
+  updateProductSelectionUI();
 }
-function add(id){let f=cart.find(x=>String(x.id)===String(id));if(f)f.qty++;else cart.push({id:id,qty:1});localStorage.setItem("dm_cart",JSON.stringify(cart));render()}
-function changeCart(id,d){let f=cart.find(x=>String(x.id)===String(id));if(!f)return;f.qty+=d;if(f.qty<=0)cart=cart.filter(x=>String(x.id)!==String(id));localStorage.setItem("dm_cart",JSON.stringify(cart));render();openCart(true)}
+function updateProductSelectionUI(){
+  const c=cart.reduce((a,b)=>a+b.qty,0);
+  if(cartCount)cartCount.innerText=c;
+  if(cartCount2)cartCount2.innerText=c;
+  document.querySelectorAll(".card[data-product-id]").forEach(card=>{
+    const item=cart.find(x=>String(x.id)===String(card.dataset.productId));
+    const qty=item?item.qty:0;
+    const badge=card.querySelector(".qty-badge");
+    const button=card.querySelector("button");
+    if(badge){badge.textContent=qty;badge.classList.toggle("show",qty>0)}
+    if(button){button.classList.toggle("is-selected",qty>0);button.textContent=qty>0?"✓ Added · Remove":"🛒 Add to Cart"}
+  });
+}
+function saveCart(){localStorage.setItem("dm_cart",JSON.stringify(cart));updateProductSelectionUI()}
+function add(id){
+  const exists=cart.some(x=>String(x.id)===String(id));
+  // Tapping an already-selected product removes it completely; it never makes the product card jump or rebuild.
+  if(exists)cart=cart.filter(x=>String(x.id)!==String(id));
+  else cart.push({id:id,qty:1});
+  saveCart();
+}
+function changeCart(id,d){let f=cart.find(x=>String(x.id)===String(id));if(!f)return;f.qty+=d;if(f.qty<=0)cart=cart.filter(x=>String(x.id)!==String(id));saveCart();openCart(true)}
 function openCart(keep){let html="",tot=0;if(cart.length===0)html="<p>Your order list is empty. Tap Add to add products.</p>";cart.forEach(it=>{let p=products.find(x=>String(x.id)===String(it.id));if(!p)return;tot+=p.price*it.qty;html+=`<div class="cart-row"><div><b>${p.name}</b><br>₦${p.price.toLocaleString()} x ${it.qty} = <b>₦${(p.price*it.qty).toLocaleString()}</b></div><div><button onclick="changeCart('${p.id}',1)" style="width:auto;padding:6px 10px">+</button> <button onclick="changeCart('${p.id}',-1)" style="width:auto;padding:6px 10px">-</button></div></div>`});document.getElementById("cartItems").innerHTML=html;document.getElementById("cartTotal").innerText="Total: ₦"+tot.toLocaleString();cartModal.classList.add("open")}
 function closeCart(){cartModal.classList.remove("open")}
 function checkout(){let name=coName.value.trim(),phone=coPhone.value.trim(),addr=coAddr.value.trim();let ok=true;if(!name){eName.classList.add("show");coName.classList.add("error");ok=false}else{eName.classList.remove("show");coName.classList.remove("error")}if(!phone||phone.replace(/\D/g,"").length<10){ePhone.classList.add("show");coPhone.classList.add("error");ok=false}else{ePhone.classList.remove("show");coPhone.classList.remove("error")}if(!addr){eAddr.classList.add("show");coAddr.classList.add("error");ok=false}else{eAddr.classList.remove("show");coAddr.classList.remove("error")}if(!ok)return;if(cart.length===0){alert("Cart is empty");return}let items=cart.map(it=>{let p=products.find(x=>String(x.id)===String(it.id));return {name:p?p.name:"Product",qty:it.qty,price:p?p.price:0}});let total=items.reduce((a,b)=>a+b.price*b.qty,0);let order={id:"DM-"+Date.now().toString().slice(-6),name:name,customer:name,fullName:name,phone:phone,address:addr,deliveryAddress:addr,items:items.map(i=>i.name+" x "+i.qty).join(", "),itemsArr:items,total:total,status:"Order Placed",paymentStatus:"Pending Payment (Processing)",payment:"Moniepoint 4694070911",email:(auth&&auth.currentUser&&auth.currentUser.email)||"",uid:(auth&&auth.currentUser&&auth.currentUser.uid)||"",date:new Date().toLocaleString(),createdAt:Date.now()};
@@ -647,6 +691,7 @@ function watchMyOrders(uid){
  myOrdersRef=db.ref("customerOrders/"+uid);
  myOrdersRef.on("value",snap=>{
    let flat=flattenOrders(snap.val());
+   dmNotifyOrderChanges(uid,flat);
    allOrders=flat; saveOrdersLocal(allOrders); loadMyOrders();
    if(typeof liveDot!=="undefined" && liveDot) liveDot.innerText="● LIVE - Connected";
  },err=>{console.warn("Order tracking unavailable",err);});
