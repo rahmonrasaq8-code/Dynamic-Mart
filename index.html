@@ -887,22 +887,29 @@ async function dmEnforceCustomerSession(uid){
  return false;
 }
 let saved=JSON.parse(localStorage.getItem("dm_current")||"null");
-// Show a returning customer's cached dashboard immediately while Firebase
-// silently confirms the saved login in the background.
-if(saved && Number(localStorage.getItem(DM_SESSION_KEY)||0) && Date.now()-Number(localStorage.getItem(DM_SESSION_KEY))<30*24*60*60*1000){
- authPage.style.display="none";
- enterStore();
-}else{
- authPage.style.display="none";
-}
+const dmSavedSessionStart=Number(localStorage.getItem(DM_SESSION_KEY)||0);
+const dmHasValidLocalSession=!!(saved&&dmSavedSessionStart&&Date.now()-dmSavedSessionStart<DM_SESSION_MAX_AGE);
+// A valid 30-day customer session opens directly on the shopping page. The
+// login/register screen stays hidden while Firebase silently restores auth.
+if(dmHasValidLocalSession){authPage.style.display="none";enterStore();}
+else{authPage.style.display="none";}
 if(auth){
  dmAuthReady.then(()=>auth.onAuthStateChanged(async user=>{
    if(user&&db){
      if(await dmEnforceCustomerSession(user.uid)){render();return;}
-     dmStartCustomerSession(user.uid,false);try{let snap=await db.ref("customerAccounts/"+user.uid).once("value");let profile=snap.val();if(profile){profile.uid=user.uid;localStorage.setItem("dm_current",JSON.stringify(profile));watchMyOrders(user.uid);enterStore();}else{watchMyOrders(null);localStorage.removeItem("dm_current");authPage.style.display="flex";storePage.classList.add("hidden");render();}}catch(e){console.warn("Could not restore customer profile",e);if(!saved){authPage.style.display="flex";storePage.classList.add("hidden");}render();}}
-   else if(!user){if(myOrdersRef){myOrdersRef.off();myOrdersRef=null;}allOrders=[];saveOrdersLocal(allOrders);localStorage.removeItem("dm_current");authPage.style.display="flex";storePage.classList.add("hidden");document.body.classList.remove("dm-store-active");render();}
- })).catch(e=>{console.warn("Dynamic Mart could not initialize persistent sign-in:",e);if(!saved){authPage.style.display="flex";storePage.classList.add("hidden");}render();});
-}else{localStorage.removeItem("dm_current");authPage.style.display="flex";render();}
+     dmStartCustomerSession(user.uid,false);
+     try{let snap=await db.ref("customerAccounts/"+user.uid).once("value");let profile=snap.val();if(profile){profile.uid=user.uid;localStorage.setItem("dm_current",JSON.stringify(profile));watchMyOrders(user.uid);enterStore();}else{watchMyOrders(null);if(!dmHasValidLocalSession){localStorage.removeItem("dm_current");authPage.style.display="flex";storePage.classList.add("hidden");document.body.classList.remove("dm-store-active");}render();}}
+     catch(e){console.warn("Could not restore customer profile",e);if(dmHasValidLocalSession){enterStore();}else{authPage.style.display="flex";storePage.classList.add("hidden");document.body.classList.remove("dm-store-active");}render();}
+   }
+   else if(!user){
+     if(myOrdersRef){myOrdersRef.off();myOrdersRef=null;}allOrders=[];saveOrdersLocal(allOrders);
+     // Do not interrupt a still-valid local 30-day shopping session during
+     // Firebase's initial restore; show login only when no valid session exists.
+     if(!dmHasValidLocalSession){localStorage.removeItem("dm_current");authPage.style.display="flex";storePage.classList.add("hidden");document.body.classList.remove("dm-store-active");}
+     render();
+   }
+ })).catch(e=>{console.warn("Dynamic Mart could not initialize persistent sign-in:",e);if(dmHasValidLocalSession){enterStore();}else{authPage.style.display="flex";storePage.classList.add("hidden");}render();});
+}else if(!dmHasValidLocalSession){localStorage.removeItem("dm_current");authPage.style.display="flex";render();}
 </script>
 <script>
 // Dynamic Mart: remove any older service worker that could keep serving stale app files.
