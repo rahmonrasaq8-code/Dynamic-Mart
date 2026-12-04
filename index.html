@@ -731,7 +731,7 @@ async function login(){
    const snap=await db.ref("customerAccounts/"+credential.user.uid).once("value");
    const profile=snap.val();
    if(!profile){await auth.signOut();alert("Your customer profile could not be found. Please contact support.");return}
-   profile.uid=credential.user.uid;dmStartCustomerSession();localStorage.setItem("dm_current",JSON.stringify(profile));enterStore();
+   profile.uid=credential.user.uid;dmStartCustomerSession(credential.user.uid,true);localStorage.setItem("dm_current",JSON.stringify(profile));enterStore();
  }catch(e){
    const messages={"auth/user-not-found":"No account found. Please check your email or create an account.","auth/wrong-password":"Incorrect email or password.","auth/invalid-credential":"Incorrect email or password.","auth/too-many-requests":"Too many attempts. Please wait and try again."};
    alert(messages[e.code]||("Login failed: "+(e.message||"Please try again.")));
@@ -852,17 +852,36 @@ function watchMyOrders(uid){
 // Keep customers signed in across app/browser restarts. Firebase LOCAL
 // persistence remembers the authenticated customer until they explicitly log out.
 const DM_SESSION_KEY="dm_customer_session_started";
-function dmStartCustomerSession(){
- if(!localStorage.getItem(DM_SESSION_KEY))localStorage.setItem(DM_SESSION_KEY,String(Date.now()));
-}
-async function dmEnforceCustomerSession(){
+const DM_SESSION_UID_KEY="dm_customer_session_uid";
+const DM_SESSION_MAX_AGE=30*24*60*60*1000;
+// Start a 30-day customer session after a successful sign-in. Keep the
+// original start time across refreshes, but never reuse another customer's timer.
+function dmStartCustomerSession(uid,reset){
+ const currentUid=String(uid||((auth&&auth.currentUser&&auth.currentUser.uid)||""));
+ const savedUid=String(localStorage.getItem(DM_SESSION_UID_KEY)||"");
  const started=Number(localStorage.getItem(DM_SESSION_KEY)||0);
- const maxAge=30*24*60*60*1000;
- if(started && Date.now()-started>=maxAge){
+ if(reset||!started||(currentUid&&savedUid&&currentUid!==savedUid)){
+   localStorage.setItem(DM_SESSION_KEY,String(Date.now()));
+ }
+ if(currentUid)localStorage.setItem(DM_SESSION_UID_KEY,currentUid);
+}
+async function dmEnforceCustomerSession(uid){
+ const currentUid=String(uid||((auth&&auth.currentUser&&auth.currentUser.uid)||""));
+ const savedUid=String(localStorage.getItem(DM_SESSION_UID_KEY)||"");
+ let started=Number(localStorage.getItem(DM_SESSION_KEY)||0);
+ // Migrate existing 30-day sessions created by earlier versions.
+ if(started&&!savedUid&&currentUid)localStorage.setItem(DM_SESSION_UID_KEY,currentUid);
+ if(currentUid&&savedUid&&currentUid!==savedUid){
+   dmStartCustomerSession(currentUid,true);
+   return false;
+ }
+ if(started&&Date.now()-started>=DM_SESSION_MAX_AGE){
    localStorage.removeItem(DM_SESSION_KEY);
+   localStorage.removeItem(DM_SESSION_UID_KEY);
    localStorage.removeItem("dm_current");
    if(auth&&auth.currentUser){try{await auth.signOut();}catch(e){console.warn("Session expiry sign-out:",e);}}
    authPage.style.display="flex";storePage.classList.add("hidden");
+   document.body.classList.remove("dm-store-active");
    return true;
  }
  return false;
@@ -879,8 +898,8 @@ if(saved && Number(localStorage.getItem(DM_SESSION_KEY)||0) && Date.now()-Number
 if(auth){
  dmAuthReady.then(()=>auth.onAuthStateChanged(async user=>{
    if(user&&db){
-     if(await dmEnforceCustomerSession()){render();return;}
-     if(!localStorage.getItem(DM_SESSION_KEY))dmStartCustomerSession();try{let snap=await db.ref("customerAccounts/"+user.uid).once("value");let profile=snap.val();if(profile){profile.uid=user.uid;localStorage.setItem("dm_current",JSON.stringify(profile));watchMyOrders(user.uid);enterStore();}else{watchMyOrders(null);localStorage.removeItem("dm_current");authPage.style.display="flex";storePage.classList.add("hidden");render();}}catch(e){console.warn("Could not restore customer profile",e);if(!saved){authPage.style.display="flex";storePage.classList.add("hidden");}render();}}
+     if(await dmEnforceCustomerSession(user.uid)){render();return;}
+     dmStartCustomerSession(user.uid,false);try{let snap=await db.ref("customerAccounts/"+user.uid).once("value");let profile=snap.val();if(profile){profile.uid=user.uid;localStorage.setItem("dm_current",JSON.stringify(profile));watchMyOrders(user.uid);enterStore();}else{watchMyOrders(null);localStorage.removeItem("dm_current");authPage.style.display="flex";storePage.classList.add("hidden");render();}}catch(e){console.warn("Could not restore customer profile",e);if(!saved){authPage.style.display="flex";storePage.classList.add("hidden");}render();}}
    else if(!user){if(myOrdersRef){myOrdersRef.off();myOrdersRef=null;}allOrders=[];saveOrdersLocal(allOrders);localStorage.removeItem("dm_current");authPage.style.display="flex";storePage.classList.add("hidden");document.body.classList.remove("dm-store-active");render();}
  })).catch(e=>{console.warn("Dynamic Mart could not initialize persistent sign-in:",e);if(!saved){authPage.style.display="flex";storePage.classList.add("hidden");}render();});
 }else{localStorage.removeItem("dm_current");authPage.style.display="flex";render();}
