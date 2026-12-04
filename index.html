@@ -346,7 +346,10 @@ const DEFAULT_PRODUCTS=[
 {id:10,name:"Laundry Detergent 3kg",price:7500,old:9500,cat:"Foodstuffs",disc:"-21%",rate:"4.7 (640)",img:"https://images.unsplash.com/photo-1610557892470-55d9e80c0bce?w=500"}
 
 ]
-let products=[...DEFAULT_PRODUCTS];
+let dmCachedProducts=null;
+try{const cached=JSON.parse(localStorage.getItem("dm_products_cache")||"null");if(Array.isArray(cached)&&cached.length)dmCachedProducts=cached;}catch(e){console.warn("Saved product cache could not be read",e)}
+let products=dmCachedProducts||[...DEFAULT_PRODUCTS];
+let dmProductsLoaded=!!dmCachedProducts;
 let activeCat="All",cart=JSON.parse(localStorage.getItem("dm_cart")||"[]"),allOrders=JSON.parse(localStorage.getItem("dm_orders")||"[]");
 const STAGES=["Order Placed","Confirmed","Shipped","Delivered"],STAGE_ICONS=["🕐","✅","🚚","🎉"];
 
@@ -581,9 +584,13 @@ if(db){
     let v=snap.val();
     if(!v || !Object.keys(v).length){
       if(!_seeding){ _seeding=true; DEFAULT_PRODUCTS.forEach(p=>{ db.ref("products").push({name:p.name,price:p.price,oldPrice:p.old,old:p.old,cat:p.cat,img:p.img,emoji:"🛒",disc:p.disc,rate:p.rate}); }); }
-      products=[...DEFAULT_PRODUCTS]; render(); ensureFeaturedCatalog(); return;
+      products=[...DEFAULT_PRODUCTS]; dmProductsLoaded=true;
+      try{localStorage.setItem("dm_products_cache",JSON.stringify(products));}catch(e){console.warn("Product cache could not be saved",e)}
+      render(); ensureFeaturedCatalog(); return;
     }
     products=Object.keys(v).map(k=>normalizeFB(v[k],k));
+    dmProductsLoaded=true;
+    try{localStorage.setItem("dm_products_cache",JSON.stringify(products));}catch(e){console.warn("Product cache could not be saved",e)}
     render(); ensureFeaturedCatalog();
   });
 }
@@ -776,6 +783,11 @@ function cardHTML(p){
 }
 function render(){
   renderSidebar();renderCatsPage();
+  if(!dmProductsLoaded){
+    shop.innerHTML="<p style='padding:24px;text-align:center;color:#64748b;font-weight:700'>Loading all products…</p>";
+    updateProductSelectionUI();
+    return;
+  }
   const q=String(search.value||"").trim().toLowerCase();
   const selected=String(activeCat||"All").trim().toLowerCase();
   let list=products.filter(p=>{
