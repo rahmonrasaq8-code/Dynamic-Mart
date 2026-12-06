@@ -630,46 +630,56 @@ async function importMiloDanoCatalogue(){
 
 
 <script id="dmCatalogueDeleteControls">
+/* Persistent catalogue removal: hides the import panel on every admin device
+   and permanently removes products created by that catalogue from Firebase. */
 (function(){
-  const selector = '.card, [class*="catalogue-card"], [id*="CatalogueCard"], [id*="catalogueCard"]';
-  function isCataloguePanel(el){
-    if(!el || el.dataset.dmCatalogueDeleteReady === '1') return false;
-    const text = (el.innerText || el.textContent || '').toLowerCase();
-    if(!/(catalogue|catalog)/.test(text)) return false;
-    // Only add controls to a catalogue panel, not to the whole Products tab or general product list.
-    const hasImportAction = !!el.querySelector('button[onclick*="import"], button[id*="import"], input[type="file"], [id*="Preview"], [id*="preview"]');
-    const hasCatalogueHeading = !!Array.from(el.querySelectorAll('h1,h2,h3,h4,strong')).some(h => /catalogue|catalog/i.test(h.textContent || ''));
-    return hasCatalogueHeading && (hasImportAction || el.id.toLowerCase().includes('catalogue') || el.id.toLowerCase().includes('catalog'));
-  }
-  function addDeleteControl(el){
-    if(!isCataloguePanel(el)) return;
-    el.dataset.dmCatalogueDeleteReady = '1';
-    const row = document.createElement('div');
-    row.className = 'dm-catalogue-delete-row';
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'dm-catalogue-delete-btn';
-    btn.textContent = '🗑️ Delete Catalogue';
-    btn.addEventListener('click', function(){
-      const heading = el.querySelector('h1,h2,h3,h4,strong');
-      const name = heading ? heading.textContent.trim() : 'this catalogue';
-      if(!window.confirm('Remove the "' + name + '" catalogue panel from this Admin page?\n\nThis only removes the catalogue panel. Products already imported into Dynamic Mart, customer orders, categories, prices and Firebase data will NOT be deleted.')) return;
-      el.remove();
+ const configs={
+  soniaTomatoImportCard:{label:'Sonia Tomato Products',markers:['sonia-tomato-products']},
+  miloDanoImportCard:{label:'Milo & Dano Products',markers:['milo-dano-products']},
+  sage62CatalogueCard:{label:'Sage Product Catalogue',markers:['sage-screenshot-62-products']}
+ };
+ const hiddenPath='settings/deletedCatalogues';
+ function dbReady(){return !!(typeof db!=='undefined' && typeof auth!=='undefined' && auth.currentUser);}
+ function addButton(card,id,cfg){
+  if(card.dataset.dmCatalogueDeleteReady==='1')return;
+  card.dataset.dmCatalogueDeleteReady='1';
+  const row=document.createElement('div');row.className='dm-catalogue-delete-row';
+  const btn=document.createElement('button');btn.type='button';btn.className='dm-catalogue-delete-btn';btn.textContent='🗑️ Delete Catalogue Permanently';
+  btn.addEventListener('click',async function(){
+   if(!dbReady()){alert('Please sign in to the admin page before deleting a catalogue.');return;}
+   if(!confirm('Permanently delete '+cfg.label+'?\\n\\nThis removes all products imported under this catalogue from the customer shop and prevents this catalogue panel from appearing again. Orders and unrelated products will be preserved. This cannot be undone.'))return;
+   btn.disabled=true;btn.textContent='Deleting…';
+   try{
+    const snap=await db.ref('products').once('value');
+    const products=snap.val()||{};const updates={};let count=0;
+    Object.entries(products).forEach(([key,p])=>{
+     if(p && cfg.markers.includes(String(p.catalogue||''))){updates['products/'+key]=null;count++;}
     });
-    row.appendChild(btn);
-    el.appendChild(row);
-  }
-  function scan(root){
-    if(root && root.nodeType === 1 && root.matches && root.matches(selector)) addDeleteControl(root);
-    (root || document).querySelectorAll(selector).forEach(addDeleteControl);
-  }
-  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ scan(document); });
-  else scan(document);
-  // Also cover catalogue panels added later by other admin scripts.
-  const observer = new MutationObserver(function(records){
-    records.forEach(function(record){ record.addedNodes.forEach(function(node){ if(node.nodeType === 1) scan(node); }); });
+    updates[hiddenPath+'/'+id]=true;
+    updates[hiddenPath+'/'+id+'_deletedAt']=Date.now();
+    await db.ref().update(updates);
+    card.remove();
+    alert(cfg.label+' permanently deleted. '+count+' catalogue products removed. The catalogue panel will stay hidden after refresh.');
+   }catch(e){
+    console.error('Catalogue deletion failed',e);btn.disabled=false;btn.textContent='🗑️ Delete Catalogue Permanently';
+    alert('Deletion failed. Nothing was confirmed as deleted. Please check your Firebase connection and try again.');
+   }
   });
-  observer.observe(document.documentElement, {childList:true,subtree:true});
+  row.appendChild(btn);card.appendChild(row);
+ }
+ function init(){
+  Object.entries(configs).forEach(([id,cfg])=>{
+   const card=document.getElementById(id);if(card)addButton(card,id,cfg);
+  });
+  if(dbReady()){
+   db.ref(hiddenPath).once('value').then(snap=>{
+    const hidden=snap.val()||{};
+    Object.keys(configs).forEach(id=>{if(hidden[id])document.getElementById(id)?.remove();});
+   }).catch(e=>console.warn('Could not load deleted catalogue settings',e));
+  }
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+ if(typeof auth!=='undefined'&&auth.onAuthStateChanged)auth.onAuthStateChanged(()=>init());
 })();
 </script>
 <script id="dmSage62Catalogue">
