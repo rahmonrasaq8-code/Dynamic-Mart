@@ -1,4 +1,4 @@
-<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="dm-build" content="2026-12-04-catalogue-delete-controls"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin v5 - Dynamic Mart</title>
+<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="dm-build" content="2026-12-06-catalogue-display-only-delete"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin v5 - Dynamic Mart</title>
 <style>body{font-family:Arial;padding:14px;background:#f4f6f8}.card{background:#fff;padding:16px;border-radius:16px;max-width:580px;margin:0 auto 12px}input,textarea,select{width:100%;padding:12px;margin:7px 0;border:1px solid #ddd;border-radius:10px;box-sizing:border-box}button{width:100%;padding:12px;background:#1e88e5;color:#fff;border:none;border-radius:10px;font-weight:bold;margin-top:8px}.hidden{display:none!important}.order,.prod,.adbox{background:#fff;padding:14px;border-radius:14px;margin-bottom:10px;max-width:580px;margin-left:auto;margin-right:auto}.btn-row{display:flex;gap:6px;margin-top:8px}.btn-row button{flex:1;width:auto;padding:9px;font-size:13px;margin:0}.tab{display:flex;gap:6px;max-width:580px;margin:0 auto 12px;flex-wrap:wrap}.tab button{flex:1;min-width:80px}
 .order-tab-button{position:relative!important;padding-right:48px!important}
 .order-notify-badge{position:absolute;top:3px;right:7px;min-width:23px;height:23px;padding:0 6px;border-radius:999px;background:#ef233c;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;line-height:1;box-shadow:0 2px 6px rgba(0,0,0,.22);border:2px solid #fff}
@@ -15,7 +15,7 @@ button{font:inherit;cursor:pointer;background:linear-gradient(135deg,#155eef,#28
 #dashBox>h2,#dashBox>h3{max-width:760px;margin:14px auto;color:#14213d}label{display:block;font-size:13px;font-weight:700;color:#475569;margin-top:9px}
 @media(max-width:600px){body{padding:10px}.card{padding:15px}.tab button{font-size:12px;padding:10px 7px}.btn-row button{font-size:12px;min-width:0}.order,.prod,.adbox{padding:12px}}
 #pSearch,#pFilterCat{width:100%;margin:7px 0}#prodsList .prod{align-items:center}#prodsList .prod b{overflow-wrap:anywhere}@media(max-width:600px){#prodsList .prod{gap:7px!important}#prodsList .prod button{min-width:42px!important;padding:8px!important}}</style>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><meta name="dm-release" content="2026-12-04-catalogue-delete-controls">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><meta name="dm-release" content="2026-12-06-catalogue-display-only-delete">
 <style id="dmCatalogueDeleteStyles">
 .dm-catalogue-delete-row{display:flex;justify-content:flex-end;margin-top:14px;padding-top:10px;border-top:1px solid #e2e8f0}
 .dm-catalogue-delete-btn{background:#dc2626!important;color:#fff!important;border:0!important;border-radius:9px!important;padding:10px 14px!important;font-weight:700!important;cursor:pointer;min-height:42px}
@@ -630,56 +630,66 @@ async function importMiloDanoCatalogue(){
 
 
 <script id="dmCatalogueDeleteControls">
-/* Persistent catalogue removal: hides the import panel on every admin device
-   and permanently removes products created by that catalogue from Firebase. */
 (function(){
- const configs={
-  soniaTomatoImportCard:{label:'Sonia Tomato Products',markers:['sonia-tomato-products']},
-  miloDanoImportCard:{label:'Milo & Dano Products',markers:['milo-dano-products']},
-  sage62CatalogueCard:{label:'Sage Product Catalogue',markers:['sage-screenshot-62-products']}
- };
- const hiddenPath='settings/deletedCatalogues';
- function dbReady(){return !!(typeof db!=='undefined' && typeof auth!=='undefined' && auth.currentUser);}
- function addButton(card,id,cfg){
-  if(card.dataset.dmCatalogueDeleteReady==='1')return;
-  card.dataset.dmCatalogueDeleteReady='1';
-  const row=document.createElement('div');row.className='dm-catalogue-delete-row';
-  const btn=document.createElement('button');btn.type='button';btn.className='dm-catalogue-delete-btn';btn.textContent='🗑️ Delete Catalogue Permanently';
-  btn.addEventListener('click',async function(){
-   if(!dbReady()){alert('Please sign in to the admin page before deleting a catalogue.');return;}
-   if(!confirm('Permanently delete '+cfg.label+'?\\n\\nThis removes all products imported under this catalogue from the customer shop and prevents this catalogue panel from appearing again. Orders and unrelated products will be preserved. This cannot be undone.'))return;
-   btn.disabled=true;btn.textContent='Deleting…';
-   try{
-    const snap=await db.ref('products').once('value');
-    const products=snap.val()||{};const updates={};let count=0;
-    Object.entries(products).forEach(([key,p])=>{
-     if(p && cfg.markers.includes(String(p.catalogue||''))){updates['products/'+key]=null;count++;}
-    });
-    updates[hiddenPath+'/'+id]=true;
-    updates[hiddenPath+'/'+id+'_deletedAt']=Date.now();
-    await db.ref().update(updates);
-    card.remove();
-    alert(cfg.label+' permanently deleted. '+count+' catalogue products removed. The catalogue panel will stay hidden after refresh.');
-   }catch(e){
-    console.error('Catalogue deletion failed',e);btn.disabled=false;btn.textContent='🗑️ Delete Catalogue Permanently';
-    alert('Deletion failed. Nothing was confirmed as deleted. Please check your Firebase connection and try again.');
-   }
-  });
-  row.appendChild(btn);card.appendChild(row);
- }
- function init(){
-  Object.entries(configs).forEach(([id,cfg])=>{
-   const card=document.getElementById(id);if(card)addButton(card,id,cfg);
-  });
-  if(dbReady()){
-   db.ref(hiddenPath).once('value').then(snap=>{
-    const hidden=snap.val()||{};
-    Object.keys(configs).forEach(id=>{if(hidden[id])document.getElementById(id)?.remove();});
-   }).catch(e=>console.warn('Could not load deleted catalogue settings',e));
+  // These controls remove only the three catalogue panels from the Admin interface.
+  // Imported products in /products are deliberately never touched.
+  const panels = [
+    {id:'soniaTomatoImportCard', key:'soniaTomato'},
+    {id:'miloDanoImportCard', key:'miloDano'},
+    {id:'sage62CatalogueCard', key:'sage62'}
+  ];
+  const hiddenRef = db.ref('settings/adminHiddenCatalogues');
+
+  function hidePanel(panel){
+    const el=document.getElementById(panel.id);
+    if(el) el.remove();
   }
- }
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
- if(typeof auth!=='undefined'&&auth.onAuthStateChanged)auth.onAuthStateChanged(()=>init());
+  function addDeleteControl(panel){
+    const el=document.getElementById(panel.id);
+    if(!el || el.dataset.dmCatalogueDeleteReady==='1') return;
+    el.dataset.dmCatalogueDeleteReady='1';
+    const row=document.createElement('div');
+    row.className='dm-catalogue-delete-row';
+    const btn=document.createElement('button');
+    btn.type='button';
+    btn.className='dm-catalogue-delete-btn';
+    btn.textContent='🗑️ Delete Catalogue Display';
+    btn.addEventListener('click',async function(){
+      const heading=el.querySelector('h1,h2,h3,h4,strong');
+      const name=heading ? heading.textContent.trim() : 'this catalogue';
+      if(!window.confirm('Permanently remove the "'+name+'" catalogue display from this Admin page?\n\nOnly this catalogue panel and its preview pictures will be removed. All products already imported into Dynamic Mart, product pictures, prices, categories and customer orders will remain untouched.')) return;
+      btn.disabled=true;
+      btn.textContent='Deleting display…';
+      try{
+        await hiddenRef.child(panel.key).set(true);
+        el.remove();
+      }catch(err){
+        console.error('Could not save catalogue display deletion',err);
+        btn.disabled=false;
+        btn.textContent='🗑️ Delete Catalogue Display';
+        alert('The catalogue display was not deleted because the setting could not be saved. Check your Firebase database permissions/connection and try again.');
+      }
+    });
+    row.appendChild(btn);
+    el.appendChild(row);
+  }
+
+  async function initialise(){
+    try{
+      const snap=await hiddenRef.once('value');
+      const hidden=snap.val()||{};
+      panels.forEach(panel=>{
+        if(hidden[panel.key]===true) hidePanel(panel);
+        else addDeleteControl(panel);
+      });
+    }catch(err){
+      console.error('Could not load saved catalogue display settings',err);
+      // Keep the catalogues visible if Firebase cannot confirm their saved state.
+      panels.forEach(addDeleteControl);
+    }
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',initialise,{once:true});
+  else initialise();
 })();
 </script>
 <script id="dmSage62Catalogue">
