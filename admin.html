@@ -39,7 +39,7 @@ button{font:inherit;cursor:pointer;background:linear-gradient(135deg,#155eef,#28
 <div id="sageDec17Preview" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:9px"></div>
 <button type="button" onclick="importSageDec17Catalogue()">➕ Add these 17 products to Dynamic Mart</button>
 <p id="sageDec17Status" style="font-size:13px;color:#475569;margin:8px 0 0"></p>
-</div><div class="card" style="margin-top:12px"><h3>🔎 Find a Product Quickly</h3><input id="pSearch" oninput="renderProds()" placeholder="Search product name, e.g. MAMA, Milo, Mousuf..." type="search"/><select id="pFilterCat" onchange="renderProds()"><option value="">All product categories</option></select><p style="font-size:12px;color:#64748b;margin-top:5px">Search by any part of the product name or narrow the list by category. Use ✖ Cancel beside any product to remove it from the customer shop.</p></div><div id="prodsList"></div><div class="card" id="sage159ReplaceCard" style="margin-top:14px;border:2px solid #b45309;background:#fffdf8">
+</div><div class="card" style="margin-top:12px"><h3>🔎 Find a Product Quickly</h3><input id="pSearch" oninput="renderProds()" placeholder="Search product name, e.g. MAMA, Milo, Mousuf..." type="search"/><select id="pFilterCat" onchange="renderProds()"><option value="">All product categories</option></select><p style="font-size:12px;color:#64748b;margin-top:5px">Search by any part of the product name or narrow the list by category. Use ✖ Cancel beside any product to remove it from the customer shop.</p></div><h3 style="margin:14px 4px 6px">📦 Products in your shop <span id="adminProductListCount" style="font-size:12px;color:#64748b"></span></h3><div id="prodsList"></div><div class="card" id="sage159ReplaceCard" style="margin-top:14px;border:2px solid #b45309;background:#fffdf8">
 <h3>🧾 Replace catalogue with Sage 159 products</h3>
 <p style="font-size:13px;line-height:1.55;color:#475569">This imports all 159 unique products from your updated Sage price list using the listed New Price (original price + ₦300). It replaces the current product catalogue only; orders, customer accounts, advertisements and other website settings are kept. A backup of the current product catalogue is saved in Firebase before replacement.</p>
 <div id="sage159Stats" style="font-weight:700;margin:10px 0"></div>
@@ -217,7 +217,7 @@ function delOrder(k){ if(!confirm("⚠️ Delete this order permanently?")) retu
 function wa(k){ let o=orders.find(x=>x._key===k); if(!o)return; let msg="Hello "+(o.customer||"")+", Dynamic Mart! Your order #"+(o.id||"")+" is now: *"+(o.status||"")+"* Payment: *"+(o.paymentStatus||"")+"* Total: ₦"+Number(o.total||0).toLocaleString(); window.open("https://wa.me/234"+String(o.phone||"").replace(/\D/g,"").slice(-10)+"?text="+encodeURIComponent(msg),"_blank"); }
 function renderProds(){
  const count=document.getElementById("pcount");if(count)count.innerText=products.length;
- const listBox=document.getElementById("prodsList");if(!listBox)return;
+ const listBox=document.getElementById("prodsList");if(!listBox)return;const listCount=document.getElementById("adminProductListCount");if(listCount)listCount.textContent="("+products.length+")";
  const searchValue=String(document.getElementById("pSearch")?.value||"").trim().toLowerCase();
  const categoryValue=String(document.getElementById("pFilterCat")?.value||"").trim().toLowerCase();
  const filtered=products.filter(p=>{
@@ -883,33 +883,57 @@ const DM_SAGE_159_PRODUCTS = [{"sku":"Condom Big Ban Boxer","name":"Condom Men B
 })();
 async function replaceWithSage159Catalogue(){
  const status=document.getElementById('sage159Status');
+ const button=document.querySelector('#sage159ReplaceCard button');
+ if(!db){alert('Firebase is not connected. Sign in to the admin page first.');return;}
+ if(button&&button.disabled)return;
+ const categories=[...new Set(DM_SAGE_159_PRODUCTS.map(p=>p.cat))];
+ if(!confirm('FINAL CONFIRMATION: Replace ALL current products in Dynamic Mart with these 159 Sage products? Your current catalogue will be backed up in small batches first. Orders, users, ads and other settings will not be deleted.'))return;
+ if(button){button.disabled=true;button.textContent='Please wait… importing 159 products';}
  try{
-  if(!db){alert('Firebase is not connected. Please sign in to the admin dashboard and try again.');return;}
-  const categories=[...new Set(DM_SAGE_159_PRODUCTS.map(p=>p.cat))];
-  if(!confirm('FINAL CONFIRMATION: Replace ALL current products in Dynamic Mart with these 159 Sage products? Existing products will first be backed up. Orders, users, ads and other settings will not be deleted.'))return;
-  status.textContent='Reading current catalogue and saving a backup…';
+  status.textContent='Step 1 of 3: Reading your current catalogue…';
   const oldSnap=await db.ref('products').once('value');
   const oldProducts=oldSnap.val()||{};
   const backupKey='sage159_before_replace_'+Date.now();
-  await db.ref('catalogueBackups/'+backupKey).set({createdAt:Date.now(),reason:'Before replacing current product catalogue with 159-item Sage list',productCount:Object.keys(oldProducts).length,products:oldProducts});
-  status.textContent='Backup saved. Replacing products and synchronising categories…';
-  const products={};
+  const oldEntries=Object.entries(oldProducts);
+  await db.ref('catalogueBackups/'+backupKey).set({createdAt:Date.now(),reason:'Before replacing current product catalogue with 159-item Sage list',productCount:oldEntries.length,backupFormat:'chunked-products-v1'});
+  status.textContent='Step 2 of 3: Safely backing up '+oldEntries.length+' existing products…';
+  // Small parallel batches avoid oversized Firebase writes when old products contain uploaded photos.
+  const batchSize=5, concurrency=6;
+  for(let start=0;start<oldEntries.length;start+=batchSize*concurrency){
+   const jobs=[];
+   for(let offset=start;offset<Math.min(oldEntries.length,start+batchSize*concurrency);offset+=batchSize){
+    const chunk=oldEntries.slice(offset,offset+batchSize);
+    const payload={};chunk.forEach(([key,value])=>payload['catalogueBackups/'+backupKey+'/products/'+key]=value);
+    jobs.push(db.ref().update(payload));
+   }
+   await Promise.all(jobs);
+  }
+  status.textContent='Step 3 of 3: Uploading the new catalogue…';
+  const now=Date.now(), newProducts={};
   DM_SAGE_159_PRODUCTS.forEach((p,i)=>{
    const key='dm_sage_159_'+String(i+1).padStart(3,'0');
-   products[key]={name:p.name,price:p.price,oldPrice:0,old:0,pricePending:false,cat:p.cat,img:p.img||'',imageStatus:p.imageStatus,emoji:p.emoji,disc:'',rate:'',unit:'',description:p.name,sku:p.sku,catalogue:'sage-159-updated-plus-300',createdAt:Date.now(),updatedAt:Date.now()};
+   newProducts[key]={name:p.name,price:p.price,oldPrice:0,old:0,pricePending:false,cat:p.cat,img:p.img||'',imageStatus:p.imageStatus,emoji:p.emoji,disc:'',rate:'',unit:'',description:p.name,sku:p.sku,catalogue:'sage-159-updated-plus-300',createdAt:now,updatedAt:now};
   });
   const catData={};
-  categories.forEach((name,i)=>{const key=name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');catData[key]={name:name,sortOrder:i+1,updatedAt:Date.now()};});
-  const firstCat=categories[0];
-  await db.ref().update({'products':products,'settings/categories':catData,'settings/category':{name:firstCat,updatedAt:Date.now()},'settings/featuredCatalogVersion':1});
+  categories.forEach((name,i)=>{const key=name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');catData[key]={name:name,sortOrder:i+1,updatedAt:now};});
+  await db.ref().update({'products':newProducts,'settings/categories':catData,'settings/category':{name:categories[0],updatedAt:now},'settings/featuredCatalogVersion':1});
+  // Refresh the admin list immediately; the Firebase listener will also keep it live.
+  products=Object.entries(newProducts).map(([key,value])=>({...value,_key:key}));
+  if(typeof renderProds==='function')renderProds();
   const verify=await db.ref('products').once('value');
-  const saved=verify.val()||{};const savedCount=Object.keys(saved).length;
+  const saved=verify.val()||{}, savedCount=Object.keys(saved).length;
   const correct=savedCount===159&&DM_SAGE_159_PRODUCTS.every((p,i)=>{const v=saved['dm_sage_159_'+String(i+1).padStart(3,'0')];return v&&v.name===p.name&&Number(v.price)===p.price&&v.cat===p.cat;});
-  if(!correct)throw new Error('The verification check did not confirm all 159 products. Please do not close this page; contact support before retrying.');
+  if(!correct)throw new Error('Firebase saved the update but the final check did not confirm all 159 products. Refresh the admin page and check the product count.');
   const photoCount=DM_SAGE_159_PRODUCTS.filter(p=>p.img).length;
-  status.textContent='Success: all 159 products and 10 categories are saved and verified. Backup: '+backupKey+'. '+photoCount+' matched product photos added; remaining photos are clearly marked for verification.';
-  alert('Dynamic Mart catalogue replaced successfully. 159 products verified, 10 categories synced, and previous catalogue backed up. '+photoCount+' matched product photos added; remaining product photos still need verification.');
- }catch(e){console.error('Sage 159 replacement failed',e);status.textContent='Replacement failed: '+(e&&e.message?e.message:'Check Firebase connection and permissions.');alert('Catalogue replacement failed: '+(e&&e.message?e.message:'Please try again. The previous catalogue backup was retained if it had already been saved.'));}
+  status.textContent='Success: 159 products are saved and displayed in the admin list; 10 categories synced. Previous catalogue backup: '+backupKey+'. '+photoCount+' matched product photos included.';
+  if(button)button.textContent='Catalogue imported — 159 products';
+  alert('Success! 159 products are saved and verified. Open Products and scroll to the product list. Your previous catalogue backup is saved. '+photoCount+' matched product photos are included.');
+ }catch(e){
+  console.error('Sage 159 replacement failed',e);
+  status.textContent='Import failed: '+(e&&e.message?e.message:'Check Firebase connection and permissions. Your old catalogue was not intentionally deleted before backup completed.');
+  alert('Catalogue import failed: '+(e&&e.message?e.message:'Please check your connection and Firebase permissions.'));
+  if(button){button.disabled=false;button.textContent='Retry importing 159 products';}
+ }
 }
 </script>
 </body></html>
