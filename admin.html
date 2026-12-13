@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html><head><meta charset="utf-8"/><meta content="2026-12-06-customer-admin-workflow-polish" name="dm-build"/><meta content="no-cache, no-store, must-revalidate" http-equiv="Cache-Control"/><meta content="no-cache" http-equiv="Pragma"/><meta content="0" http-equiv="Expires"/><meta content="width=device-width,initial-scale=1" name="viewport"/><title>Admin v5 - Dynamic Mart</title>
+<html><head><meta charset="utf-8"/><meta content="2026-12-13-dm-10-category-update" name="dm-build"/><meta content="no-cache, no-store, must-revalidate" http-equiv="Cache-Control"/><meta content="no-cache" http-equiv="Pragma"/><meta content="0" http-equiv="Expires"/><meta content="width=device-width,initial-scale=1" name="viewport"/><title>Admin v5 - Dynamic Mart</title>
 <style>body{font-family:Arial;padding:14px;background:#f4f6f8}.card{background:#fff;padding:16px;border-radius:16px;max-width:580px;margin:0 auto 12px}input,textarea,select{width:100%;padding:12px;margin:7px 0;border:1px solid #ddd;border-radius:10px;box-sizing:border-box}button{width:100%;padding:12px;background:#1e88e5;color:#fff;border:none;border-radius:10px;font-weight:bold;margin-top:8px}.hidden{display:none!important}.order,.prod,.adbox{background:#fff;padding:14px;border-radius:14px;margin-bottom:10px;max-width:580px;margin-left:auto;margin-right:auto}.btn-row{display:flex;gap:6px;margin-top:8px}.btn-row button{flex:1;width:auto;padding:9px;font-size:13px;margin:0}.tab{display:flex;gap:6px;max-width:580px;margin:0 auto 12px;flex-wrap:wrap}.tab button{flex:1;min-width:80px}
 .order-tab-button{position:relative!important;padding-right:48px!important}
 .order-notify-badge{position:absolute;top:3px;right:7px;min-width:23px;height:23px;padding:0 6px;border-radius:999px;background:#ef233c;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;line-height:1;box-shadow:0 2px 6px rgba(0,0,0,.22);border:2px solid #fff}
@@ -16,7 +16,7 @@ button{font:inherit;cursor:pointer;background:linear-gradient(135deg,#155eef,#28
 #dashBox>h2,#dashBox>h3{max-width:760px;margin:14px auto;color:#14213d}label{display:block;font-size:13px;font-weight:700;color:#475569;margin-top:9px}
 @media(max-width:600px){body{padding:10px}.card{padding:15px}.tab button{font-size:12px;padding:10px 7px}.btn-row button{font-size:12px;min-width:0}.order,.prod,.adbox{padding:12px}}
 #pSearch,#pFilterCat,#orderSearch,#orderStatusFilter,#orderPaymentFilter{width:100%;margin:7px 0}#prodsList .prod{align-items:center}#prodsList .prod b{overflow-wrap:anywhere}@media(max-width:600px){#prodsList .prod{gap:7px!important}#prodsList .prod button{min-width:42px!important;padding:8px!important}}</style>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><meta content="2026-12-06-customer-admin-workflow-polish" name="dm-release"/>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><meta content="2026-12-13-dm-10-category-update" name="dm-release"/>
 <style id="dmCatalogueDeleteStyles">
 </style>
 </head>
@@ -76,64 +76,29 @@ function ensureFeaturedCatalogAdmin(){
  });
 }
 
-const DM_CATEGORY_TAXONOMY = [{"name": "Food & Groceries", "img": "https://images.unsplash.com/photo-1542838132-92c53300491e?w=600"}, {"name": "Rice & Grains", "img": "https://images.unsplash.com/photo-1586201375761-83865001e31c?w=600"}, {"name": "Pasta & Noodles", "img": "https://images.unsplash.com/photo-1551183053-bf91a1d81141?w=600"}, {"name": "Cooking Oils & Condiments", "img": "https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?w=600"}, {"name": "Canned & Packaged Foods", "img": "https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?w=600"}, {"name": "Snacks, Biscuits & Confectionery", "img": "https://images.unsplash.com/photo-1621939514649-280e2aa2f5a0?w=600"}, {"name": "Beverages & Drinks", "img": "https://images.unsplash.com/photo-1544145945-f90425340c7e?w=600"}, {"name": "Water & Soft Drinks", "img": "https://images.unsplash.com/photo-1600271886742-f049cd451bba?w=600"}, {"name": "Baby Food & Feeding", "img": "https://images.unsplash.com/photo-1516627145497-ae6968895b74?w=600"}, {"name": "Baby Diapers & Wipes", "img": "https://images.unsplash.com/photo-1604917877934-07d8d248d396?w=600"}, {"name": "Baby Care & Kids Essentials", "img": "https://images.unsplash.com/photo-1519689680058-324335c77eba?w=600"}, {"name": "Men's Clothing", "img": "https://images.unsplash.com/photo-1618354691373-d851c5c3a990?w=600"}, {"name": "Women's Clothing", "img": "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=600"}, {"name": "Children's Clothing", "img": "https://images.unsplash.com/photo-1519238263530-99bdd11df2ea?w=600"}, {"name": "Shoes & Footwear", "img": "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=600"}, {"name": "Bags & Accessories", "img": "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=600"}, {"name": "Perfumes & Fragrances", "img": "https://images.unsplash.com/photo-1594035910387-fea47794261f?w=600"}, {"name": "Body Sprays & Mists", "img": "https://images.unsplash.com/photo-1592945403244-b3fbafd7f539?w=600"}, {"name": "Deodorants & Roll-ons", "img": "https://images.unsplash.com/photo-1620916566398-39f1143ab7be?w=600"}, {"name": "Skincare & Beauty", "img": "https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?w=600"}, {"name": "Hair Care & Styling", "img": "https://images.unsplash.com/photo-1527799820374-dcf8d9d4a388?w=600"}, {"name": "Makeup & Cosmetics", "img": "https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?w=600"}, {"name": "Bath & Body Care", "img": "https://images.unsplash.com/photo-1600857544200-b2f666a9a2ec?w=600"}, {"name": "Women's Personal Care", "img": "https://images.unsplash.com/photo-1585232351009-aa87416fca90?w=600"}, {"name": "Men's Grooming", "img": "https://images.unsplash.com/photo-1621607512214-68297480165e?w=600"}, {"name": "Health & Wellness", "img": "https://images.unsplash.com/photo-1505751172876-fa1923c5c528?w=600"}, {"name": "Pharmacy & First Aid", "img": "https://images.unsplash.com/photo-1585435557343-3b092031a831?w=600"}, {"name": "Home & Kitchen", "img": "https://images.unsplash.com/photo-1556911220-e15b29be8c8f?w=600"}, {"name": "Kitchenware & Cookware", "img": "https://images.unsplash.com/photo-1556911220-bff31c812dba?w=600"}, {"name": "Home Appliances & Electronics", "img": "https://images.unsplash.com/photo-1558008258-3256797b43f3?w=600"}, {"name": "Phones & Accessories", "img": "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=600"}, {"name": "Computers & Office Electronics", "img": "https://images.unsplash.com/photo-1498050108023-c5249f4df085?w=600"}, {"name": "Cleaning & Laundry", "img": "https://images.unsplash.com/photo-1585421514738-01798e348b17?w=600"}, {"name": "Household Essentials", "img": "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=600"}, {"name": "Furniture & Home Decor", "img": "https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=600"}, {"name": "Toys, Games & Baby Play", "img": "https://images.unsplash.com/photo-1596461404969-9ae70f2830c1?w=600"}, {"name": "Sports & Fitness", "img": "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=600"}, {"name": "Books, Stationery & Office", "img": "https://images.unsplash.com/photo-1455390582262-044cdead277a?w=600"}, {"name": "Automotive & Tools", "img": "https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?w=600"}, {"name": "Pet Supplies", "img": "https://images.unsplash.com/photo-1450778869180-41d0601e046e?w=600"}, {"name": "Garden & Outdoor", "img": "https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=600"}, {"name": "Men's Perfumes", "img": "https://images.unsplash.com/photo-1594035910387-fea47794261f?w=600"}, {"name": "Women's Perfumes", "img": "https://images.unsplash.com/photo-1547887538-e3a2f32cb1cc?w=600"}, {"name": "Unisex & Arabian Perfumes", "img": "https://images.unsplash.com/photo-1592945403244-b3fbafd7f539?w=600"}, {"name": "Affordable Everyday Perfumes", "img": "https://images.unsplash.com/photo-1594035910387-fea47794261f?w=600"}, {"name": "International Designer Perfumes", "img": "https://images.unsplash.com/photo-1541643600914-78b084683601?w=600"}, {"name": "Men's Body Sprays", "img": "https://images.unsplash.com/photo-1592945403244-b3fbafd7f539?w=600"}, {"name": "Women's Body Sprays", "img": "https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=600"}, {"name": "Body Mists", "img": "https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=600"}, {"name": "Affordable Everyday Body Sprays", "img": "https://images.unsplash.com/photo-1592945403244-b3fbafd7f539?w=600"}, {"name": "Beauty & Personal Care", "img": "https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?w=600"}, {"name": "Fashion & Clothing", "img": "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=600"}, {"name": "Supermarket & Essentials", "img": "https://images.unsplash.com/photo-1542838132-92c53300491e?w=600"}];
-
-function dmGuessCategory(productName){
- const n=String(productName||"").toLowerCase();
- const rules=[
-  ["Men's Body Sprays",/\bmen'?s\s+(body\s+)?sprays?\b/],
-  ["Women's Body Sprays",/\b(women'?s|ladies')\s+(body\s+)?sprays?\b/],
-  ["Body Mists",/\bbody mists?\b/],
-  ["Men's Perfumes",/\bmen'?s\s+perfumes?\b/],
-  ["Women's Perfumes",/\b(women'?s|ladies')\s+perfumes?\b/],
-  ["Unisex & Arabian Perfumes",/\b(unisex|arabian)\s+perfumes?\b/],
-  ["Baby Diapers & Wipes",/\b(diapers?|nappies|wipes?|baby wipes)\b/],
-  ["Baby Food & Feeding",/\b(baby food|infant|formula|cerelac|nan\s?\d|feeding bottle|bottle warmer)\b/],
-  ["Baby Care & Kids Essentials",/\b(baby|kids?|toddler|pacifier|teether|baby oil|baby lotion)\b/],
-  ["Body Sprays & Mists",/\b(body sprays?|body mists?|mist sprays?|body splashes?)\b/],
-  ["Deodorants & Roll-ons",/\b(deodorant|roll.?on|antiperspirant)\b/],
-  ["Perfumes & Fragrances",/\b(perfumes?|parfums?|eau de|oud|mousuf|mosuf|mousouf|musk|fragrances?|colognes?|attar)\b/],
-  ["Skincare & Beauty",/\b(creams?|lotions?|serums?|face wash|cleanser|moisturi[sz]ers?|sunscreen|spf|toner|face mask|vaseline|nivea|garnier|fair ?& ?white|neutrogena|simple skincare)\b/],
-  ["Hair Care & Styling",/\b(shampoo|conditioner|hair|relaxer|hair food|edge control|braid|wig|weave)\b/],
-  ["Makeup & Cosmetics",/\b(makeup|foundation|concealer|lipstick|lip gloss|mascara|eyeliner|powder|blush|eyeshadow)\b/],
-  ["Men's Grooming",/\b(shaving|razor|beard|aftershave|barber|men'?s grooming)\b/],
-  ["Women's Personal Care",/\b(sanitary|pad\b|tampon|pantyliner|feminine|intimate wash)\b/],
-  ["Bath & Body Care",/\b(bath|soap|body wash|shower gel|sponge|hand wash|hand sanitizer)\b/],
-  ["Rice & Grains",/\b(rice|beans|garri|maize|corn|wheat|millet|sorghum|oats|quinoa|semolina|flour|grain)\b/],
-  ["Pasta & Noodles",/\b(indomie|noodles?|spaghetti|macaroni|pasta|vermicelli)\b/],
-  ["Cooking Oils & Condiments",/\b(oil|palm oil|groundnut oil|vegetable oil|seasoning|spice|salt|pepper|sauce|ketchup|mayonnaise|vinegar|stock cube)\b/],
-  ["Beverages & Drinks",/\b(milo|bournvita|ovaltine|tea|coffee|cocoa|milk powder|milk drink|juice|drink|beverage|nescafe|lipton|malt)\b/],
-  ["Water & Soft Drinks",/\b(water|coke|coca.?cola|pepsi|fanta|sprite|7up|mirinda|schweppes|soda|soft drink)\b/],
-  ["Snacks, Biscuits & Confectionery",/\b(biscuit|cookie|cracker|wafer|chin.?chin|chips|snack|sweet|candy|chocolate|gum|popcorn)\b/],
-  ["Canned & Packaged Foods",/\b(canned|tin\b|sardine|tomato paste|corned beef|noodles cup|peanut butter|jam|cereal)\b/],
-  ["Men's Clothing",/\b(men'?s|man'?s|male).*(shirts?|trousers?|jeans?|shorts?|suits?|clothes?|wear|polo|t.?shirts?)\b/],
-  ["Women's Clothing",/\b(women'?s|woman'?s|female|ladies).*(dress|skirt|blouse|top|trouser|jean|cloth|wear|bra|legging)\b/],
-  ["Children's Clothing",/\b(children'?s|kids?).*(shirt|dress|trouser|cloth|wear|shoe)\b/],
-  ["Shoes & Footwear",/\b(shoes?|sneakers?|trainers?|slippers?|sandals?|boots?|heels?|crocs|footwear)\b/],
-  ["Bags & Accessories",/\b(bag|backpack|handbag|purse|wallet|belt|watch|sunglasses|jewell?ery|cap|hat)\b/],
-  ["Phones & Accessories",/\b(phone|smartphone|iphone|samsung galaxy|charger|power bank|earphone|headphone|case|screen guard)\b/],
-  ["Computers & Office Electronics",/\b(laptop|computer|keyboard|mouse|printer|monitor|flash drive|usb drive|router)\b/],
-  ["Home Appliances & Electronics",/\b(fan|television|tv\b|blender|microwave|iron\b|fridge|refrigerator|freezer|speaker|electronics|appliance)\b/],
-  ["Kitchenware & Cookware",/\b(pot|pan|plate|cup|mug|spoon|fork|knife|kettle|cookware|utensil|food flask|thermos)\b/],
-  ["Cleaning & Laundry",/\b(detergents?|washing powder|laundry|bleach|disinfectants?|cleaners?|fabric softener|soap powder|toilet cleaner|sponge mop)\b/],
-  ["Household Essentials",/\b(tissue|toilet roll|paper towel|bin bag|trash bag|battery|bulb|insecticide|mosquito|air freshener)\b/],
-  ["Furniture & Home Decor",/\b(sofa|chair|table|bed|mattress|curtain|rug|carpet|lamp|decor|shelf|wardrobe)\b/],
-  ["Toys, Games & Baby Play",/\b(toy|doll|teddy|puzzle|lego|game|playset)\b/],
-  ["Sports & Fitness",/\b(sport|fitness|gym|dumbbell|yoga|football|soccer|basketball|exercise)\b/],
-  ["Books, Stationery & Office",/\b(book|notebook|pen\b|pencil|paper|stapler|office|stationery)\b/],
-  ["Automotive & Tools",/\b(car\b|motor|engine|tyre|tire|tool|spanner|screwdriver|drill|automotive)\b/],
-  ["Pet Supplies",/\b(pet|dog|cat food|puppy|kitten|litter)\b/],
-  ["Garden & Outdoor",/\b(garden|plant|flower|outdoor|hose|watering|lawn)\b/]
- ];
- for(const [category,pattern] of rules){if(pattern.test(n))return category;}
- return "";
+const DM_CATEGORY_TAXONOMY = [{"name": "Skincare & Personal Care", "img": "https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?w=600"}, {"name": "Food, Snacks & Beverages", "img": "https://images.unsplash.com/photo-1544145945-f90425340c7e?w=600"}, {"name": "Baby & Kids", "img": "https://images.unsplash.com/photo-1516627145497-ae6968895b74?w=600"}, {"name": "Household & Cleaning", "img": "https://images.unsplash.com/photo-1585421514738-01798e348b17?w=600"}, {"name": "Apparel & Accessories", "img": "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=600"}, {"name": "Fragrances & Accessories", "img": "https://images.unsplash.com/photo-1594035910387-fea47794261f?w=600"}, {"name": "General Merchandise", "img": "https://images.unsplash.com/photo-1556228720-195a672e8a03?w=600"}, {"name": "Health & Pharmacy", "img": "https://images.unsplash.com/photo-1585435557343-3b092031a831?w=600"}, {"name": "Food & Groceries", "img": "https://images.unsplash.com/photo-1542838132-92c53300491e?w=600"}, {"name": "Household & Pest Control", "img": "https://images.unsplash.com/photo-1585421514738-01798e348b17?w=600"}];
+function dmGuessCategory(productName, savedCategory=""){
+ const n=(String(productName||"")+" "+String(savedCategory||"")).toLowerCase();
+ if(/\b(perfume|parfum|eau de|body spray|body mist|mousuf|mosuf|oud|attar|cologne|fragrance|deodorant|roll.?on|antiperspirant)\b/.test(n)) return "Fragrances & Accessories";
+ if(/\b(diaper|nappy|baby|infant|toddler|kids?|children|pacifier|teether|feeding bottle|formula|cerelac|wipes)\b/.test(n)) return "Baby & Kids";
+ if(/\b(pharmacy|medicine|medication|drug|tablet|capsule|vitamin|supplement|first aid|bandage|thermometer|paracetamol|ibuprofen|antacid|medical)\b/.test(n)) return "Health & Pharmacy";
+ if(/\b(pesticide|insecticide|mosquito|rat poison|rodent|pest control|cockroach|ant killer|weed killer)\b/.test(n)) return "Household & Pest Control";
+ if(/\b(detergent|washing powder|laundry|bleach|disinfectant|cleaner|cleaning|toilet cleaner|tissue|toilet roll|paper towel|bin bag|trash bag|mop|broom|air freshener|dishwash|dish wash|soap powder)\b/.test(n)) return "Household & Cleaning";
+ if(/\b(shirt|trouser|jean|dress|skirt|blouse|clothing|apparel|sneaker|shoe|slipper|sandal|boot|handbag|backpack|wallet|belt|watch|sunglasses|jewell?ery|cap|hat|fashion|accessor)\b/.test(n)) return "Apparel & Accessories";
+ if(/\b(cream|lotion|serum|face wash|cleanser|moisturi[sz]er|sunscreen|spf|toner|face mask|vaseline|nivea|garnier|skincare|skin care|hair care|shampoo|conditioner|makeup|foundation|concealer|lipstick|mascara|sanitary pad|tampon|body wash|shower gel|hand sanitizer|toothpaste|toothbrush)\b/.test(n)) return "Skincare & Personal Care";
+ if(/\b(indomie|noodle|spaghetti|pasta|biscuit|cookie|cracker|wafer|chips|snack|sweet|candy|chocolate|gum|popcorn|milo|bournvita|tea|coffee|juice|drink|beverage|malt|coke|coca.?cola|pepsi|fanta|sprite|7up|water|soda)\b/.test(n)) return "Food, Snacks & Beverages";
+ if(/\b(rice|beans|garri|maize|corn|wheat|millet|oats|semolina|flour|grain|oil|seasoning|spice|salt|pepper|sauce|ketchup|mayonnaise|vinegar|stock cube|tomato|vegetable|fruit|food|grocery|sardine|canned|tin\b|milk|cereal|bread|yam|potato)\b/.test(n)) return "Food & Groceries";
+ if(/\b(pot|pan|plate|cup|mug|spoon|fork|kettle|cookware|utensil|kitchen|furniture|sofa|chair|table|bed|mattress|curtain|rug|carpet|lamp|decor|shelf|wardrobe|fan|television|blender|microwave|iron|fridge|refrigerator|freezer|speaker|phone|charger|power bank|earphone|headphone|laptop|computer|keyboard|mouse|printer|monitor|usb|router|toy|doll|puzzle|game|sports|fitness|gym|book|notebook|pen|pencil|stationery|car|motor|engine|tyre|tool|pet|dog|cat|garden|plant|flower)\b/.test(n)) return "General Merchandise";
+ if(/\b(home|household|cleaning|laundry)\b/.test(n)) return "Household & Cleaning";
+ return "General Merchandise";
 }
 function dmResolveProductCategory(product){
  const saved=String(product&&product.cat||"").trim().replace(/\s+/g," ");
- const generic=["","foodstuffs","supermarket & essentials","supermarket and essentials","general","others","all products"];
- if(saved&&!generic.includes(saved.toLowerCase()))return saved;
- return dmGuessCategory(product&&product.name)||saved||"Food & Groceries";
+ const allowed=DM_CATEGORY_TAXONOMY.map(x=>x.name);
+ if(allowed.includes(saved)) return saved;
+ return dmGuessCategory(product&&product.name,saved);
 }
+
 let orders=[], legacyOrders=[], customerOrderRows=[], products=[], ads=[];
 async function login(){
  const email=document.getElementById("u").value.trim().toLowerCase();
@@ -410,38 +375,33 @@ async function ensureDynamicMartCategories(){
  if(dmCategorySeedStarted)return;dmCategorySeedStarted=true;
  try{
   const snap=await db.ref("settings/categories").once("value");
-  const existing=snap.val()||{},updates={};
+  const existing=snap.val()||{},rebuilt={};
   DM_CATEGORY_TAXONOMY.forEach((c,i)=>{
-   const key=categoryKey(c.name);
-   if(!Object.keys(existing).some(k=>String((existing[k]||{}).name||"").trim().toLowerCase()===c.name.toLowerCase())){
-    updates["settings/categories/"+key]={name:c.name,img:c.img,sortOrder:i+1,createdAt:Date.now()};
-   }
+   const prior=Object.values(existing).find(v=>String((v||{}).name||"").trim().toLowerCase()===c.name.toLowerCase());
+   rebuilt[categoryKey(c.name)]={name:c.name,img:(prior&&prior.img)||c.img,sortOrder:i+1,updatedAt:Date.now()};
   });
-  if(Object.keys(updates).length)await db.ref().update(updates);
+  await db.ref("settings/categories").set(rebuilt);
+  adminCategories=rebuilt;renderCategoryManager();updateProductCategoryOptions();
  }catch(e){dmCategorySeedStarted=false;console.warn("Category list setup could not finish:",e);}
 }
 async function autoCategorizeExistingProducts(){
- if(dmAutoCategoryStarted)return;dmAutoCategoryStarted=true;
  try{
   const snap=await db.ref("products").once("value"),updates={};
   snap.forEach(child=>{
-   const p=child.val()||{},saved=String(p.cat||"").trim();
-   const generic=["","foodstuffs","supermarket & essentials","supermarket and essentials","general","others","all products"];
-   if(generic.includes(saved.toLowerCase())){
-    const guessed=dmGuessCategory(p.name)||(saved.toLowerCase()==="foodstuffs"?"Food & Groceries":"");
-    if(guessed)updates["products/"+child.key+"/cat"]=guessed;
-   }
+   const p=child.val()||{},mapped=dmGuessCategory(p.name,p.cat);
+   if(mapped&&String(p.cat||"")!==mapped)updates[child.key+"/cat"]=mapped;
   });
-  if(Object.keys(updates).length)await db.ref().update(updates);
+  if(Object.keys(updates).length)await db.ref("products").update(updates);
  }catch(e){dmAutoCategoryStarted=false;console.warn("Automatic category matching could not finish:",e);}
 }
+
 async function saveProd(){
  try{const name=document.getElementById("pName").value.trim(),price=Number(document.getElementById("pPrice").value),oldPrice=Number(document.getElementById("pOld").value)||0,cat=document.getElementById("pCat").value.trim()||"Foodstuffs";let img=document.getElementById("pImg").value.trim();const emoji=document.getElementById("pEmoji").value.trim()||"🛒",key=document.getElementById("pKey").value,file=document.getElementById("pFile").files[0];
  if(!name||!Number.isFinite(price)||price<=0){alert("Enter a product name and a valid price greater than zero.");return;}if(file)img=await fileToB64(file);if(img&&!/^https?:\/\//i.test(img)&&!/^data:image\//i.test(img)){alert("Enter a valid image URL or upload an image.");return;}
- const guessedCategory=dmGuessCategory(name);const genericCats=["","foodstuffs","supermarket & essentials","supermarket and essentials","general","others","all products"];const finalCategory=(genericCats.includes(cat.toLowerCase())&&guessedCategory)?guessedCategory:cat;const data={name,price,oldPrice,old:oldPrice,pricePending:false,cat:finalCategory,img,emoji,disc:"",rate:"4.8",updatedAt:Date.now()};if(key)await db.ref("products/"+key).update(data);else await db.ref("products").push({...data,createdAt:Date.now()});alert("Product saved successfully.");clearProd();
+ const finalCategory=DM_CATEGORY_TAXONOMY.some(c=>c.name===cat)?cat:dmGuessCategory(name,cat);const data={name,price,oldPrice,old:oldPrice,pricePending:false,cat:finalCategory,img,emoji,disc:"",rate:"4.8",updatedAt:Date.now()};if(key)await db.ref("products/"+key).update(data);else await db.ref("products").push({...data,createdAt:Date.now()});alert("Product saved successfully.");clearProd();
  }catch(e){showSaveError("Save product",e);}
 }
-function editProd(k){ let p=products.find(x=>x._key===k); if(!p)return; document.getElementById("pName").value=p.name||""; document.getElementById("pPrice").value=p.price||""; document.getElementById("pOld").value=p.oldPrice||p.old||""; document.getElementById("pCat").value=p.cat||""; document.getElementById("pImg").value=p.img||""; document.getElementById("pEmoji").value=p.emoji||""; document.getElementById("pKey").value=k; document.getElementById("ptitle").innerText="✏️ Edit: "+(p.name||""); showTab('p'); window.scrollTo({top:0,behavior:"smooth"}); }
+function editProd(k){ let p=products.find(x=>x._key===k); if(!p)return; document.getElementById("pName").value=p.name||""; document.getElementById("pPrice").value=p.price||""; document.getElementById("pOld").value=p.oldPrice||p.old||""; document.getElementById("pCat").value=dmGuessCategory(p.name,p.cat)||"General Merchandise"; document.getElementById("pImg").value=p.img||""; document.getElementById("pEmoji").value=p.emoji||""; document.getElementById("pKey").value=k; document.getElementById("ptitle").innerText="✏️ Edit: "+(p.name||""); showTab('p'); window.scrollTo({top:0,behavior:"smooth"}); }
 function clearProd(){ ["pName","pPrice","pOld","pCat","pImg","pEmoji","pKey"].forEach(id=>document.getElementById(id).value=""); document.getElementById("pFile").value=""; document.getElementById("ptitle").innerText="➕ Add Product"; }
 function delProd(k){ if(!confirm("Delete this product? It will disappear from the customer shop."))return; db.ref("products/"+k).remove().catch(e=>showSaveError("Delete product",e)); }
 let adminCategories={};
@@ -454,8 +414,7 @@ function renderCategoryManager(){
 }
 function updateProductCategoryOptions(selected){
  const sel=document.getElementById("pCat");if(!sel)return;
- const names=Object.values(adminCategories).map(c=>String(c.name||"")).filter(Boolean);
- if(!names.length)names.push("Foodstuffs");
+ const names=DM_CATEGORY_TAXONOMY.map(c=>c.name);
  sel.innerHTML=names.map(n=>`<option value="${safeText(n)}">${safeText(n)}</option>`).join("");
  if(selected&&names.includes(selected))sel.value=selected;
 }
