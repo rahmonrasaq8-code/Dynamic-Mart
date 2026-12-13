@@ -435,6 +435,69 @@ body:not(.dm-store-active) #dmMenuOverlay{display:none!important}
   }
 }
 
+
+/* Compact side drawer: reduce blank space and total menu height */
+.dm-side-menu{
+  padding-bottom:8px!important;
+}
+.dm-menu-head{
+  min-height:74px!important;
+  height:74px!important;
+  box-sizing:border-box!important;
+  padding:7px 12px!important;
+  gap:8px!important;
+  justify-content:space-between!important;
+}
+.dm-menu-head .dm-menu-logo{
+  display:block!important;
+  width: min(72%, 205px)!important;
+  max-width:205px!important;
+  height:56px!important;
+  max-height:56px!important;
+  object-fit:contain!important;
+  object-position:left center!important;
+  flex:0 1 auto!important;
+}
+.dm-menu-head button{
+  width:34px!important;
+  min-width:34px!important;
+  height:34px!important;
+  font-size:23px!important;
+  line-height:1!important;
+  flex:0 0 34px!important;
+}
+.dm-menu-section-title{
+  padding:8px 16px 6px!important;
+  min-height:34px!important;
+  font-size:11px!important;
+  line-height:1.2!important;
+}
+.dm-menu-row,
+.dm-menu-category{
+  min-height:42px!important;
+  height:auto!important;
+  padding:7px 16px!important;
+  gap:10px!important;
+  font-size:13px!important;
+  line-height:1.2!important;
+}
+.dm-menu-icon{
+  width:20px!important;
+  flex:0 0 20px!important;
+  font-size:17px!important;
+}
+.dm-menu-arrow{
+  font-size:19px!important;
+  line-height:1!important;
+}
+@media(max-width:420px){
+  .dm-menu-head{height:68px!important;min-height:68px!important;padding:6px 10px!important}
+  .dm-menu-head .dm-menu-logo{height:50px!important;max-height:50px!important;width:min(72%,190px)!important}
+  .dm-menu-head button{width:32px!important;min-width:32px!important;height:32px!important;flex-basis:32px!important}
+  .dm-menu-section-title{min-height:31px!important;padding:7px 14px 5px!important}
+  .dm-menu-row,.dm-menu-category{min-height:39px!important;padding:6px 14px!important;font-size:12.5px!important}
+}
+
 </style>
 <meta name="dm-release" content="2026-12-13-dm-10-category-update"></head><body>
 <div class="live" id="liveDot" style="display:none">● LIVE</div>
