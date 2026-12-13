@@ -324,6 +324,50 @@ body{background:#f5f7ff;color:#101b49}
 #topHeader .logo,#topHeader .brand,#topHeader .header-logo{order:1;min-width:0}
 #topHeader .icons{order:2;margin-left:auto;display:flex;align-items:center}
 
+
+/* Final requested side-menu adjustment: narrower drawer and smaller menu text */
+.dm-side-menu{
+  width:min(82vw,340px)!important;
+  max-width:340px!important;
+  padding-bottom:4px!important;
+}
+.dm-menu-head{
+  min-height:66px!important;
+  height:66px!important;
+  padding:5px 10px!important;
+}
+.dm-menu-head .dm-menu-logo{
+  width:min(72%,185px)!important;
+  height:48px!important;
+  max-height:48px!important;
+}
+.dm-menu-head button{
+  width:30px!important;
+  min-width:30px!important;
+  height:30px!important;
+  flex-basis:30px!important;
+  font-size:21px!important;
+}
+.dm-menu-section-title{
+  min-height:28px!important;
+  padding:6px 12px 4px!important;
+  font-size:10px!important;
+}
+.dm-menu-row,.dm-menu-category{
+  min-height:36px!important;
+  padding:5px 12px!important;
+  gap:8px!important;
+  font-size:12px!important;
+  line-height:1.15!important;
+}
+.dm-menu-icon{
+  width:18px!important;
+  flex-basis:18px!important;
+  font-size:16px!important;
+}
+.dm-menu-arrow{font-size:17px!important}
+@media(min-width:801px){.dm-side-menu{width:340px!important}}
+
 </style>
 <meta name="theme-color" content="#0b3cc8">
 <meta name="application-name" content="Dynamic Mart">
