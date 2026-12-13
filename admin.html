@@ -39,7 +39,7 @@ button{font:inherit;cursor:pointer;background:linear-gradient(135deg,#155eef,#28
 <div id="sageDec17Preview" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:9px"></div>
 <button type="button" onclick="importSageDec17Catalogue()">➕ Add these 17 products to Dynamic Mart</button>
 <p id="sageDec17Status" style="font-size:13px;color:#475569;margin:8px 0 0"></p>
-</div><div class="card" style="margin-top:12px"><h3>🔎 Find a Product Quickly</h3><input id="pSearch" oninput="renderProds()" placeholder="Search product name, e.g. MAMA, Milo, Mousuf..." type="search"/><select id="pFilterCat" onchange="renderProds()"><option value="">All product categories</option></select><p style="font-size:12px;color:#64748b;margin-top:5px">Search by any part of the product name or narrow the list by category. Use ✖ Cancel beside any product to remove it from the customer shop.</p></div><div id="prodsList"></div></div>
+</div><div class="card" style="margin-top:12px"><h3>🔎 Find a Product Quickly</h3><input id="pSearch" oninput="renderProds()" placeholder="Search product name, e.g. MAMA, Milo, Mousuf..." type="search"/><select id="pFilterCat" onchange="renderProds()"><option value="">All product categories</option></select><p style="font-size:12px;color:#64748b;margin-top:5px">Search by any part of the product name or narrow the list by category. Use ✖ Cancel beside any product to remove it from the customer shop.</p></div><div class="card" id="sageDec13ReceiptImportCard" style="margin-top:12px"><h3>🧾 Add products from your 13 December Sage pictures</h3><p style="font-size:13px;line-height:1.5;color:#64748b">39 unique products transcribed from your four Sage product-list pictures. Every price already includes the extra ₦300. Products are assigned to the existing Dynamic Mart categories. Exact pack photos are used where verified; the remaining items have clearly labelled product illustrations until exact photos are available. Existing products and settings will not be removed.</p><div id="sageDec13Preview" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:9px"></div><button type="button" onclick="importSageDec13Catalogue()">➕ Add these 39 products to Dynamic Mart</button><p id="sageDec13Status" style="font-size:13px;color:#475569;margin:8px 0 0"></p></div><div id="prodsList"></div></div>
 <div class="hidden" id="tabC"><div class="card"><h3>🗂 Shop by Category — Customer Dashboard</h3><p style="font-size:13px;color:#64748b;margin:6px 0 12px">Add as many shop categories as you need. Each category can have its own picture. Changes sync to the customer shop through Firebase.</p><input id="cKey" type="hidden"/><label>Category Name</label><input id="cName" placeholder="e.g. Drinks, Household, Snacks" value="Foodstuffs"/><label>Category Picture URL (optional)</label><input id="cImg" placeholder="Paste an image URL"/><label>Or upload a category picture</label><input accept="image/*" id="cFile" type="file"/><div id="cPreview" style="margin:10px 0"><img alt="Category preview" src="https://images.unsplash.com/photo-1542838132-92c53300491e?w=600" style="width:100%;max-width:260px;height:130px;object-fit:cover;border-radius:12px"/></div><button onclick="saveCategorySettings()">💾 Save Category</button><button onclick="clearCategoryForm()" style="background:#eee;color:#333">Clear Form / Add Another</button><div id="categoryManagerList" style="margin-top:16px"></div><p style="font-size:12px;color:#64748b;margin-top:8px">Use Edit to change a category or Delete to remove it. Products already assigned to a category keep that category.</p></div></div>
 <div class="hidden" id="tabD"><div class="card"><h3>🎨 Website Design - Live to All Customers</h3><label>Shop Name</label><input id="dName" placeholder="Dynamic Mart"/><label>Tagline / Slogan</label><input id="dTag" placeholder="Fresh &amp; Affordable"/><label>Announcement Bar (top)</label><input id="dAnn" placeholder="Announcement message (optional)"/><label>Banner Title</label><input id="dBanner" placeholder="Big Sale Today!"/><label>Banner Subtitle</label><input id="dBannerSub" placeholder="Up to 30% off"/><label>Banner Image URL</label><input id="dBannerImg" placeholder="Image URL"/><input accept="image/*" id="dBannerFile" type="file"/><label>Primary Color</label><input id="dColor" type="color" value="#1e88e5"/><label>WhatsApp Number (without +)</label><input id="dWA" placeholder="2348012345678"/><label>Delivery Fee (₦)</label><input id="dFee" placeholder="1000" type="number"/><button onclick="saveDesign()">💾 Save Design - Updates All Customers Instantly ✅</button><p style="font-size:12px;color:#666;text-align:center">Saved to Firebase → Customer site updates in real-time</p></div></div>
 <div class="hidden" id="tabA"><div class="card"><h3>📢 Customer Dashboard Advertisements</h3><p style="font-size:13px;line-height:1.5;color:#475569;background:#eff6ff;padding:10px;border-radius:10px">Upload a landscape banner and choose Main Banner Slider (Automatic). All active adverts in that position will rotate automatically every 4.5 seconds where the main headline appears. You can still use the Top or Middle positions for other adverts. Recommended image shape: landscape (16:9).</p><label>Advertisement title</label><input id="aTitle" placeholder="e.g. Moniepoint POS Machine"/><label>Advertisement description</label><textarea id="aText" placeholder="Short advert message"></textarea><label>Image URL (optional if uploading a file)</label><input id="aImg" placeholder="Paste image URL"/><label>Upload / Replace advertisement image</label><input accept="image/*" id="aFile" type="file"/><input id="aLink" placeholder="Destination link / WhatsApp / phone (optional)"/><label>Display position</label><select id="aPos"><option value="hero">Main Banner Slider (Automatic)</option><option value="top">Top of Customer Home</option><option value="middle">Middle of Customer Home</option><option value="popup">Top Featured Area</option></select><input id="aKey" type="hidden"/><button onclick="saveAd()">Save Advertisement — Show to Customers ✅</button><button onclick="clearAd()" style="background:#eee;color:#333">Cancel</button></div><div id="adsList"></div></div>
@@ -823,4 +823,82 @@ async function importTireni48Catalogue(){
  }catch(e){console.error('Tireni 48 import failed',e);status.textContent='Import failed: '+(e&&e.message?e.message:'Check Firebase connection and permissions.');alert('Could not add the Tireni products: '+(e&&e.message?e.message:'Please try again.'));}
 }
 </script>\n
+<script id="dmSageDec13ReceiptCatalogue">
+/* 39 unique products transcribed from the user's four Sage pictures. Every price includes +₦300. */
+const DM_SAGE_DEC13_PRODUCTS = [
+{name:"Good Mama 90g",price:600,cat:"Household & Cleaning",emoji:"🧺",img:"https://enistoresonline.com/wp-content/uploads/2024/06/1-2.jpg"},
+{name:"Good Mama 80g",price:1500,cat:"Household & Cleaning",emoji:"🧺",img:"https://www.supermart.ng/cdn/shop/files/spasho479_e8020b19-253c-43ac-b645-6613e8b5fab3_grande.jpg?v=1738324023"},
+{name:"So Klin 170g",price:2000,cat:"Household & Cleaning",emoji:"🧺",img:"https://www.supermart.ng/cdn/shop/files/spxvl2237_011ca4d3-c2e7-4390-9988-46486025b71d.jpg?v=1756130546"},
+{name:"So Klin 65g",price:1400,cat:"Household & Cleaning",emoji:"🧺",img:"https://www.supermart.ng/cdn/shop/files/spxvl2237_011ca4d3-c2e7-4390-9988-46486025b71d.jpg?v=1756130546"},
+{name:"Good Mama 185g",price:1850,cat:"Household & Cleaning",emoji:"🧺",img:"https://www.supermart.ng/cdn/shop/files/spasho479_e8020b19-253c-43ac-b645-6613e8b5fab3_grande.jpg?v=1738324023"},
+{name:"So Klin 25g",price:700,cat:"Household & Cleaning",emoji:"🧺",img:"https://www.supermart.ng/cdn/shop/files/spxvl2237_011ca4d3-c2e7-4390-9988-46486025b71d.jpg?v=1756130546"},
+{name:"Choki Choki Chocolate",price:2300,cat:"Food, Snacks & Beverages",emoji:"🍫"},
+{name:"Good Mama 350g",price:1000,cat:"Household & Cleaning",emoji:"🧺",img:"https://enistoresonline.com/wp-content/uploads/2024/06/1-2.jpg"},
+{name:"Vaseline Lotion Local",price:1500,cat:"Skincare & Personal Care",emoji:"🧴"},
+{name:"Series Hair Dynamic Relaxer 400g",price:3500,cat:"Skincare & Personal Care",emoji:"🧴"},
+{name:"Cafe 3in1 Sachet",price:2600,cat:"Food, Snacks & Beverages",emoji:"☕"},
+{name:"Molfix Pant Eco",price:6800,cat:"Baby & Kids",emoji:"👶"},
+{name:"Molfix Diaper Jumbo",price:12000,cat:"Baby & Kids",emoji:"👶"},
+{name:"Molfix Diaper Sunrise",price:1500,cat:"Baby & Kids",emoji:"👶"},
+{name:"Molfix Pant Jumbo",price:14800,cat:"Baby & Kids",emoji:"👶"},
+{name:"Riggs London Spray",price:4100,cat:"Fragrances & Accessories",emoji:"🧴"},
+{name:"Confetti Roll On",price:2100,cat:"Fragrances & Accessories",emoji:"🧴"},
+{name:"Riggs Roll On",price:2100,cat:"Fragrances & Accessories",emoji:"🧴"},
+{name:"Riggs Perfume 30ml",price:4800,cat:"Fragrances & Accessories",emoji:"🧴"},
+{name:"Riggs London for Kids 150ml",price:2300,cat:"Fragrances & Accessories",emoji:"🧴"},
+{name:"Monster",price:1400,cat:"Food, Snacks & Beverages",emoji:"🥤"},
+{name:"Confetti Body Mist 236ml",price:5100,cat:"Fragrances & Accessories",emoji:"🧴"},
+{name:"So Easy Bar 250",price:950,cat:"Household & Cleaning",emoji:"🧼"},
+{name:"So Easy 80g",price:1500,cat:"Household & Cleaning",emoji:"🧼"},
+{name:"Viva Detergent 850g",price:2400,cat:"Household & Cleaning",emoji:"🧺",img:"https://www.supermart.ng/cdn/shop/files/spxvl2239_cb748dd1-6787-4798-948e-65d65ed952ab.jpg?v=1756130292"},
+{name:"TRESemmé Conditioner",price:8100,cat:"Skincare & Personal Care",emoji:"🧴"},
+{name:"Viva Detergent 170g",price:2300,cat:"Household & Cleaning",emoji:"🧺",img:"https://www.supermart.ng/cdn/shop/files/dbk2622.jpg?v=1689015506&width=460"},
+{name:"Viva Bar Soap 230g",price:1000,cat:"Skincare & Personal Care",emoji:"🧼"},
+{name:"Viva Detergent 85g",price:1300,cat:"Household & Cleaning",emoji:"🧺",img:"https://www.supermart.ng/cdn/shop/files/dbk2622.jpg?v=1689015506&width=460"},
+{name:"Viva Detergent 900g",price:2900,cat:"Household & Cleaning",emoji:"🧺",img:"https://www.supermart.ng/cdn/shop/files/spxvl2239_cb748dd1-6787-4798-948e-65d65ed952ab.jpg?v=1756130292"},
+{name:"Viva 1.7kg",price:4500,cat:"Household & Cleaning",emoji:"🧺",img:"https://www.supermart.ng/cdn/shop/files/spxvl2239_cb748dd1-6787-4798-948e-65d65ed952ab.jpg?v=1756130292"},
+{name:"Viva Detergent 40g",price:1000,cat:"Household & Cleaning",emoji:"🧺",img:"https://www.supermart.ng/cdn/shop/files/dbk2622.jpg?v=1689015506&width=460"},
+{name:"Topsy Lemon Fresh Single",price:4800,cat:"Skincare & Personal Care",emoji:"🧴"},
+{name:"Clear Essence Bar",price:3500,cat:"Skincare & Personal Care",emoji:"🧼"},
+{name:"Xtreme Scrub 500ml",price:6300,cat:"Skincare & Personal Care",emoji:"🧴"},
+{name:"Veetgold Cleanser",price:3300,cat:"Skincare & Personal Care",emoji:"🧴"},
+{name:"Veet Retinol & Kojic Acid Soap",price:2800,cat:"Skincare & Personal Care",emoji:"🧼"},
+{name:"Hand Sponge Big",price:2300,cat:"Household & Cleaning",emoji:"🧽"},
+{name:"Confetti Spray",price:4300,cat:"Fragrances & Accessories",emoji:"🧴"}
+];
+function dmSageDec13Image(p,i){
+ if(p.img)return p.img;
+ const palette={"Household & Cleaning":["#16804a","#fff"],"Baby & Kids":["#e7a3bd","#fff"],"Fragrances & Accessories":["#27364f","#e8d3a2"],"Skincare & Personal Care":["#167c78","#fff"],"Food, Snacks & Beverages":["#d97706","#fff"]};
+ const c=palette[p.cat]||["#155eef","#fff"];
+ const safe=String(p.name).replace(/[&<>]/g," ").slice(0,34);
+ const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="300" height="260" viewBox="0 0 300 260"><rect width="300" height="260" rx="18" fill="#f1f6fc"/><ellipse cx="150" cy="228" rx="74" ry="10" fill="#cbd7e6"/><rect x="92" y="35" width="116" height="174" rx="17" fill="${c[0]}" stroke="#fff" stroke-width="4"/><rect x="101" y="89" width="98" height="66" rx="7" fill="${c[1]}"/><text x="150" y="110" text-anchor="middle" font-family="Arial" font-size="10" font-weight="bold" fill="${c[0]}">DYNAMIC MART</text><text x="150" y="127" text-anchor="middle" font-family="Arial" font-size="9" fill="${c[0]}">${safe}</text><text x="150" y="184" text-anchor="middle" font-family="Arial" font-size="25">${p.emoji}</text></svg>`;
+ return "data:image/svg+xml;charset=UTF-8,"+encodeURIComponent(svg);
+}
+(function renderSageDec13Preview(){
+ const box=document.getElementById("sageDec13Preview");if(!box)return;
+ box.innerHTML=DM_SAGE_DEC13_PRODUCTS.map((p,i)=>`<div style="border:1px solid #e7edf5;border-radius:11px;padding:8px;background:#fff;min-width:0"><img src="${dmSageDec13Image(p,i)}" alt="${p.name} product picture" loading="lazy" style="width:100%;height:105px;object-fit:contain;border-radius:8px;background:#f8fafc"><b style="display:block;font-size:12px;margin-top:5px;line-height:1.35">${p.name}</b><b style="display:block;color:#155eef;margin-top:4px">₦${Number(p.price).toLocaleString("en-NG")}</b><small style="color:#64748b">${p.cat}</small>${p.img?"":"<small style=\"display:block;color:#b45309;margin-top:3px\">Illustrative picture</small>"}</div>`).join("");
+})();
+async function importSageDec13Catalogue(){
+ const status=document.getElementById("sageDec13Status");
+ try{
+  if(!db){alert("Firebase is not connected. Sign in to the admin page first.");return;}
+  if(!confirm("Add these 39 unique products with the updated prices (original price + ₦300)? Existing products and settings will be preserved."))return;
+  status.textContent="Checking categories and existing products…";
+  const snap=await db.ref("products").once("value");const existing=snap.val()||{};
+  const normal=v=>String(v||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+  const byName={};Object.entries(existing).forEach(([k,v])=>{const n=normal(v&&v.name);if(n&&!byName[n])byName[n]=k;});
+  const updates={};let added=0,updated=0;const now=Date.now();
+  DM_SAGE_DEC13_PRODUCTS.forEach((p,i)=>{
+   const match=byName[normal(p.name)];
+   if(match){updates["products/"+match+"/price"]=p.price;updates["products/"+match+"/cat"]=p.cat;updates["products/"+match+"/pricePending"]=false;updates["products/"+match+"/updatedAt"]=now;if(p.img){updates["products/"+match+"/img"]=p.img;updates["products/"+match+"/imageStatus"]="matching brand/pack photo; pack size may differ";}updated++;return;}
+   const key="dm_sage_dec13_"+String(i+1).padStart(2,"0");
+   updates["products/"+key]={name:p.name,price:p.price,oldPrice:0,old:0,pricePending:false,cat:p.cat,img:dmSageDec13Image(p,i),emoji:p.emoji,disc:"",rate:"",unit:"",description:p.name,sku:key,catalogue:"sage-dec13-2026-39-products",imageStatus:p.img?"online brand/product-family photo; verify exact pack size":"illustrative product artwork; exact retail pack photo not verified",createdAt:now,updatedAt:now};
+   byName[normal(p.name)]=key;added++;
+  });
+  if(Object.keys(updates).length)await db.ref().update(updates);
+  status.textContent="Complete: "+added+" new products added; "+updated+" matching products updated. All products are assigned to existing Dynamic Mart categories.";
+  alert("Catalogue added successfully. "+added+" new products added; "+updated+" matching products updated. Existing unrelated products were preserved.");
+ }catch(e){console.error("Sage Dec 13 catalogue import failed",e);status.textContent="Import failed: "+(e&&e.message?e.message:"Check Firebase connection and permissions.");alert("Could not import the products: "+(e&&e.message?e.message:"Please try again."));}
+}
+</script>
 </body></html>
