@@ -542,6 +542,14 @@ body:not(.dm-store-active) #dmMenuOverlay{display:none!important}
   .dm-menu-row,.dm-menu-category{min-height:39px!important;padding:6px 14px!important;font-size:12.5px!important}
 }
 
+/* Increase menu wording only; preserve the compact drawer dimensions and spacing. */
+.dm-menu-row,.dm-menu-category{font-size:14px!important}
+.dm-menu-section-title{font-size:12px!important}
+@media(max-width:420px){
+  .dm-menu-row,.dm-menu-category{font-size:14px!important}
+  .dm-menu-section-title{font-size:12px!important}
+}
+
 </style>
 <meta name="dm-release" content="2026-12-13-dm-10-category-update"></head><body>
 <div class="live" id="liveDot" style="display:none">● LIVE</div>
