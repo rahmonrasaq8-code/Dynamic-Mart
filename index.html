@@ -1257,4 +1257,37 @@ if ('serviceWorker' in navigator) {
 }
 
 </script>
+
+<style>
+/* Hamburger menu button styled as the outlined square reference */
+#topHeader .dm-menu-trigger{
+  box-sizing:border-box!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:56px!important;
+  min-width:56px!important;
+  height:56px!important;
+  padding:0!important;
+  border:2px solid #414752!important;
+  border-radius:12px!important;
+  background:#050609!important;
+  color:transparent!important;
+  font-size:0!important;
+  line-height:0!important;
+  transform:none!important;
+  box-shadow:none!important;
+}
+#topHeader .dm-menu-trigger::before{
+  content:"";
+  display:block;
+  width:32px;
+  height:22px;
+  background:linear-gradient(to bottom,
+    #aeb4bf 0 4px, transparent 4px 9px,
+    #aeb4bf 9px 13px, transparent 13px 18px,
+    #aeb4bf 18px 22px);
+  border-radius:3px;
+}
+</style>
 </body></html>
