@@ -401,6 +401,38 @@ body{background:#f5f7ff;color:#101b49}
 
 /* LIVE - Connected visual badge intentionally removed; realtime connection stays active */
 .live,#liveDot{display:none!important;visibility:hidden!important}
+
+/* Make checkout payment account details easier to read */
+.checkout-box .dm-payment-details{
+  margin:14px 0 18px;
+  padding:12px 13px;
+  background:#fff;
+  border:1px solid #ffdfb8;
+  border-radius:12px;
+  color:#101b49;
+  line-height:1.35;
+}
+.checkout-box .dm-payment-heading{
+  display:block;
+  font-size:clamp(15px,4vw,18px);
+  line-height:1.3;
+  font-weight:900;
+  margin-bottom:8px;
+}
+.checkout-box .dm-payment-bank,
+.checkout-box .dm-payment-business{
+  font-size:clamp(15px,4vw,18px);
+  font-weight:600;
+}
+.checkout-box .dm-payment-number{
+  display:block;
+  margin:3px 0 5px;
+  color:#0738c8;
+  font-size:clamp(25px,7vw,31px);
+  line-height:1.2;
+  letter-spacing:1px;
+  font-weight:900;
+}
 </style>
 <meta name="theme-color" content="#0b3cc8">
 <meta name="application-name" content="Dynamic Mart">
@@ -624,7 +656,7 @@ body:not(.dm-store-active) #dmMenuOverlay{display:none!important}
 <div id="categoriesPage" class="hidden" style="padding:14px"><h2>All Categories</h2><p style="font-size:13px;color:#64748b;margin:7px 0 12px">Choose a category to see only the products in that section. You can also search by product name or category above.</p><div class="cats" id="catGrid2"></div><div class="grid" id="catProducts"></div></div>
 <div id="ordersPage" class="hidden" style="padding:14px"><h2>📦 Track My Order</h2><p style="font-size:13px;color:#666;margin:6px 0">Live — moves automatically when admin updates. No need to refresh.</p><div style="background:#fff7ed;border:1px solid #ffedd5;padding:12px;border-radius:10px;font-size:13px"><button class="btn" onclick="loadMyOrders()">Refresh My Orders</button></div><div id="myOrders" style="margin-top:12px"></div></div>
 <div id="accountPage" class="hidden" style="padding:14px"><h2>👤 My Account</h2><div id="accountInfo" class="box" style="margin-top:10px"></div></div>
-<div class="modal" id="cartModal"><div class="sheet"><span style="float:right;cursor:pointer;font-size:20px" onclick="closeCart()">✕</span><h2>🛒 Your Cart</h2><div id="cartItems"></div><div id="cartTotal" style="font-weight:900;margin:10px 0"></div><div class="checkout-box"><label>Full Name *</label><input id="coName" placeholder="Enter your full name"><div class="err" id="eName">Please enter your full name</div><label>Phone *</label><input id="coPhone" placeholder="Enter your phone number"><div class="err" id="ePhone">Please enter a valid phone number (at least 10 digits)</div><label>Delivery Address *</label><input id="coAddr" placeholder="Enter your delivery address"><div class="err" id="eAddr">Please enter delivery address</div><p style="margin:10px 0;font-size:13px"><b>PAYMENT ACCOUNT — PAY FIRST, THEN TAP PLACE ORDER</b><br>Moniepoint MFB — <b>4694070911</b><br>Dynamic Design And Prints Enterprise</p><button class="btn btn-green" onclick="checkout()">Place Order — I Have Paid ✅</button></div></div></div>
+<div class="modal" id="cartModal"><div class="sheet"><span style="float:right;cursor:pointer;font-size:20px" onclick="closeCart()">✕</span><h2>🛒 Your Cart</h2><div id="cartItems"></div><div id="cartTotal" style="font-weight:900;margin:10px 0"></div><div class="checkout-box"><label>Full Name *</label><input id="coName" placeholder="Enter your full name"><div class="err" id="eName">Please enter your full name</div><label>Phone *</label><input id="coPhone" placeholder="Enter your phone number"><div class="err" id="ePhone">Please enter a valid phone number (at least 10 digits)</div><label>Delivery Address *</label><input id="coAddr" placeholder="Enter your delivery address"><div class="err" id="eAddr">Please enter delivery address</div><div class="dm-payment-details"><strong class="dm-payment-heading">PAYMENT ACCOUNT — PAY FIRST, THEN TAP PLACE ORDER</strong><div class="dm-payment-bank">Moniepoint MFB</div><strong class="dm-payment-number">4694070911</strong><div class="dm-payment-business">Dynamic Design And Prints Enterprise</div></div><button class="btn btn-green" onclick="checkout()">Place Order — I Have Paid ✅</button></div></div></div>
 <a id="waFloat" class="wa-float" href="https://wa.me/2349011231657?text=Hello%20Dynamic%20Mart!%20I%20need%20help" target="_blank" title="Chat on WhatsApp">WA</a>
 <div class="bottom" id="bottomNav" style="display:none"><div onclick="showPage('home',this)" class="active">🏠<br>Home</div><div onclick="showPage('categories',this)">📂<br>Categories</div><div onclick="openCart()">🛒<br>Cart (<span id="cartCount2">0</span>)</div><div onclick="showPage('orders',this)">📋<br>Orders</div><div onclick="showPage('account',this)">👤<br>Account</div></div>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
