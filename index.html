@@ -1412,4 +1412,35 @@ function toggleDmPassword(inputId, button){
 }
 </style>
 
+
+<!-- Product names: prevent truncation and allow full names to wrap cleanly -->
+<style>
+#storePage .card h3{
+  display:block!important;
+  -webkit-line-clamp:unset!important;
+  -webkit-box-orient:initial!important;
+  overflow:visible!important;
+  text-overflow:clip!important;
+  white-space:normal!important;
+  overflow-wrap:anywhere!important;
+  word-break:normal!important;
+  hyphens:auto!important;
+  text-align:center!important;
+  text-transform:uppercase!important;
+  color:#000!important;
+  font-size:clamp(12px,3.2vw,15px)!important;
+  font-weight:800!important;
+  line-height:1.22!important;
+  min-height:3.66em!important;
+  max-height:none!important;
+  padding:7px 5px 3px!important;
+  margin:0!important;
+}
+#storePage .card{overflow:hidden;}
+#storePage .card .product-category{margin-top:0!important;}
+@media(min-width:601px){
+  #storePage .card h3{font-size:15px!important;line-height:1.25!important;min-height:3.75em!important;padding-left:8px!important;padding-right:8px!important;}
+}
+</style>
+
 </body></html>
