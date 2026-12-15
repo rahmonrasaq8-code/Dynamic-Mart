@@ -1202,7 +1202,7 @@ function updateProductSelectionUI(){
     const item=cart.find(x=>String(x.id)===String(card.dataset.productId));
     const qty=item?item.qty:0;
     const badge=card.querySelector(".qty-badge");
-    const button=card.querySelector("button");
+    const button=card.querySelector("button:not(.dm-price-fav)");
     if(badge){badge.textContent=qty;badge.classList.toggle("show",qty>0)}
     if(button){button.classList.toggle("is-selected",qty>0);button.textContent=qty>0?"✓ Selected · Remove":"＋ Add to Cart";button.setAttribute("aria-label",qty>0?"Remove from cart":"Add to cart")}
   });
