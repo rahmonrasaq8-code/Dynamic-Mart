@@ -1524,4 +1524,67 @@ function toggleDmPassword(inputId, button){
 }
 </style>
 
+
+<style id="dm-larger-navigation-and-products">
+/* Slightly larger, easier-to-tap bottom navigation */
+#bottomNav.bottom{
+  min-height:94px!important;
+  padding:11px 3px 10px!important;
+  align-items:center!important;
+  box-sizing:border-box!important;
+}
+#bottomNav.bottom>div{
+  flex:1 1 20%!important;
+  min-width:0!important;
+  font-size:13px!important;
+  line-height:1.35!important;
+  font-weight:600!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:3px!important;
+}
+#bottomNav.bottom>div.active{font-weight:900!important}
+#bottomNav.bottom>div:not(:last-child){ }
+#bottomNav .dm-account-avatar-nav{
+  width:44px!important;height:44px!important;min-width:44px!important;
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  font-size:23px!important;line-height:1!important;margin:0 auto!important;
+}
+/* Keep product cards comfortably large and readable on phones */
+@media(max-width:800px){
+  #storePage #products .grid,#storePage .grid{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:13px!important;
+  }
+  #storePage .card{border-radius:17px!important;padding-bottom:8px!important}
+  #storePage .card img{
+    height:clamp(155px,42vw,205px)!important;
+    width:100%!important;object-fit:contain!important;padding:9px!important;
+  }
+  #storePage .card h3{
+    font-size:14px!important;line-height:1.3!important;
+    padding:9px 8px 5px!important;font-weight:800!important;
+  }
+  #storePage .card .product-category{font-size:11px!important;padding:3px 7px!important}
+  #storePage .card .price{font-size:18px!important;padding:6px 8px!important;font-weight:900!important}
+  #storePage .card .rate{font-size:12px!important;padding:2px 8px 5px!important}
+  #storePage .card button{font-size:13px!important;padding:11px 7px!important;margin:7px 8px!important;width:calc(100% - 16px)!important}
+  #bottomNav.bottom{min-height:94px!important}
+  body{padding-bottom:108px!important}
+}
+@media(max-width:390px){
+  #storePage #products .grid,#storePage .grid{gap:10px!important}
+  #storePage .card img{height:clamp(150px,43vw,180px)!important}
+  #storePage .card h3{font-size:13px!important}
+  #storePage .card .price{font-size:17px!important}
+  #bottomNav.bottom>div{font-size:12px!important}
+}
+@media(min-width:801px){
+  #bottomNav.bottom{min-height:86px!important}
+  #bottomNav.bottom>div{font-size:13px!important}
+}
+</style>
+
 </body></html>
