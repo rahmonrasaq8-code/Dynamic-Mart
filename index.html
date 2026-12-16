@@ -662,7 +662,7 @@ body:not(.dm-store-active) #dmMenuOverlay{display:none!important}
 <div id="categoriesPage" class="hidden" style="padding:14px"><h2>All Categories</h2><p style="font-size:13px;color:#64748b;margin:7px 0 12px">Choose a category to see only the products in that section. You can also search by product name or category above.</p><button type="button" class="btn" style="margin:0 0 12px;padding:9px 14px" onclick="showPage('categories');activeCat='All';render();const h=document.querySelector('#categoriesPage h2');if(h)h.textContent='All Categories';const intro=document.querySelector('#categoriesPage p');if(intro)intro.textContent='Choose a category to see only the products in that section. You can also search by product name or category above.';document.getElementById('catProducts').innerHTML='';">← All Categories</button><div class="cats" id="catGrid2"></div><div class="grid" id="catProducts"></div></div>
 <div id="ordersPage" class="hidden" style="padding:14px"><h2>📦 Track My Order</h2><p style="font-size:13px;color:#666;margin:6px 0">Live — moves automatically when admin updates. No need to refresh.</p><div style="background:#fff7ed;border:1px solid #ffedd5;padding:12px;border-radius:10px;font-size:13px"><button class="btn" onclick="loadMyOrders()">Refresh My Orders</button></div><div id="myOrders" style="margin-top:12px"></div></div>
 <div id="accountPage" class="hidden" style="padding:14px"><h2>👤 My Account</h2><div id="accountInfo" class="box" style="margin-top:10px"></div></div>
-<div class="modal" id="cartModal"><div class="sheet"><span style="float:right;cursor:pointer;font-size:20px" onclick="closeCart()">✕</span><h2>🛒 Your Cart</h2><div id="cartItems"></div><div id="cartTotal" style="font-weight:900;margin:10px 0"></div><div class="checkout-box"><label>Full Name *</label><input id="coName" placeholder="Enter your full name"><div class="err" id="eName">Please enter your full name</div><label>Phone *</label><input id="coPhone" placeholder="Enter your phone number"><div class="err" id="ePhone">Please enter a valid phone number (at least 10 digits)</div><label>Delivery Address *</label><input id="coAddr" placeholder="Enter your delivery address"><div class="err" id="eAddr">Please enter delivery address</div><div class="dm-payment-details"><strong class="dm-payment-heading">PAYMENT ACCOUNT — PAY FIRST, THEN TAP PLACE ORDER</strong><div class="dm-payment-bank">Moniepoint MFB</div><strong class="dm-payment-number">4694070911</strong><div class="dm-payment-business">Dynamic Design And Prints Enterprise</div></div><button class="btn btn-green" onclick="checkout()">Place Order — I Have Paid ✅</button></div></div></div>
+<div class="modal" id="cartModal" onclick="if(event.target===this)closeCart()"><div class="sheet" role="dialog" aria-modal="true" aria-label="Your Cart"><span style="float:right;cursor:pointer;font-size:20px" onclick="closeCart()">✕</span><h2>🛒 Your Cart</h2><div id="cartItems"></div><div id="cartTotal" style="font-weight:900;margin:10px 0"></div><div class="checkout-box"><label>Full Name *</label><input id="coName" placeholder="Enter your full name"><div class="err" id="eName">Please enter your full name</div><label>Phone *</label><input id="coPhone" placeholder="Enter your phone number"><div class="err" id="ePhone">Please enter a valid phone number (at least 10 digits)</div><label>Delivery Address *</label><input id="coAddr" placeholder="Enter your delivery address"><div class="err" id="eAddr">Please enter delivery address</div><div class="dm-payment-details"><strong class="dm-payment-heading">PAYMENT ACCOUNT — PAY FIRST, THEN TAP PLACE ORDER</strong><div class="dm-payment-bank">Moniepoint MFB</div><strong class="dm-payment-number">4694070911</strong><div class="dm-payment-business">Dynamic Design And Prints Enterprise</div></div><button class="btn btn-green" onclick="checkout()">Place Order — I Have Paid ✅</button></div></div></div>
 <a id="waFloat" class="wa-float" href="https://wa.me/2349011231657?text=Hello%20Dynamic%20Mart!%20I%20need%20help" target="_blank" title="Chat on WhatsApp">WA</a>
 <div class="bottom" id="bottomNav" style="display:none"><div onclick="showPage('home',this)" class="active"><span class="dm-nav-icon">🏠</span><span class="dm-nav-label">Home</span></div><div onclick="showPage('categories',this)"><span class="dm-nav-icon">📂</span><span class="dm-nav-label">Categories</span></div><div onclick="openCart()"><span class="dm-nav-icon">🛒</span><span class="dm-nav-label">Cart <span class="dm-nav-count" id="cartCount2">0</span></span></div><div onclick="showPage('orders',this)"><span class="dm-nav-icon">📋</span><span class="dm-nav-label">Orders</span></div><div onclick="showPage('account',this)"><span id="dmAccountAvatar" class="dm-account-avatar dm-account-avatar-nav" aria-label="Customer profile initial">?</span><span class="dm-nav-label">Account</span></div></div>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
@@ -1125,7 +1125,7 @@ async function dmMenuResetPassword(){
 document.addEventListener("keydown",function(event){if(event.key==="Escape")closeDmMenu();});
 
 function enterStore(){let cur=JSON.parse(localStorage.getItem("dm_current")||"null");if(!cur)return;document.body.classList.add("dm-store-active");authPage.style.display="none";storePage.classList.remove("hidden");let nav=document.getElementById("bottomNav");if(nav)nav.style.display="flex";let hd=document.getElementById("topHeader");if(hd)hd.style.display="flex";let lv=document.getElementById("liveDot");if(lv)lv.style.display="block";let wa=document.getElementById("waFloat");if(wa)wa.style.display="flex";welcomeName.innerText="Hi, "+cur.name+" 👋";const dmInitial=(Array.from(String(cur.name||cur.email||"Customer").trim())[0]||"C").toLocaleUpperCase();const dmAvatar=document.getElementById("dmAccountAvatar");if(dmAvatar){dmAvatar.textContent=dmInitial;dmAvatar.setAttribute("aria-label",String(cur.name||"Customer")+" profile");}const dmHeaderAvatar=document.getElementById("dmHeaderAvatar");if(dmHeaderAvatar){dmHeaderAvatar.textContent=dmInitial;dmHeaderAvatar.setAttribute("aria-label",String(cur.name||"Customer")+" profile");}accountInfo.innerHTML=`<div class="dm-account-profile"><span class="dm-account-avatar" aria-hidden="true">${dmInitial.replace(/[&<>"']/g,"")}</span><b>${cur.name}</b></div><br>Phone: ${cur.phone}<br>Email: ${cur.email||""}<br><br><a href="https://wa.me/2349011231657?text=Hello%20Dynamic%20Mart!%20I%20need%20help" target="_blank" style="display:block;text-align:center;background:#25D366;color:#fff;padding:12px;border-radius:10px;text-decoration:none;font-weight:800;margin-bottom:10px">💬 WhatsApp Support — 09011231657</a><button class="btn" onclick="showPage('orders')">📦 Track My Order</button><button class="btn" style="background:#dc2626;margin-top:10px" onclick="logout()">🚪 Logout</button>`;render();loadMyOrders()}
-function showPage(p,el){storePage.classList.toggle("hidden",p!=="home");categoriesPage.classList.toggle("hidden",p!=="categories");ordersPage.classList.toggle("hidden",p!=="orders");accountPage.classList.toggle("hidden",p!=="account");if(el){document.querySelectorAll(".bottom div").forEach(d=>d.classList.remove("active"));el.classList.add("active")}if(p==="orders")loadMyOrders();if(p==="categories")renderCatsPage();window.scrollTo(0,0)}
+function showPage(p,el){closeCart();storePage.classList.toggle("hidden",p!=="home");categoriesPage.classList.toggle("hidden",p!=="categories");ordersPage.classList.toggle("hidden",p!=="orders");accountPage.classList.toggle("hidden",p!=="account");if(el){document.querySelectorAll(".bottom div").forEach(d=>d.classList.remove("active"));el.classList.add("active")}if(p==="orders")loadMyOrders();if(p==="categories")renderCatsPage();window.scrollTo(0,0)}
 function setCat(c){
   activeCat=String(c||"All");
   if(search)search.value="";
@@ -1227,9 +1227,43 @@ function add(id){
   else cart.push({id:id,qty:1});
   saveCart();
 }
-function changeCart(id,d){let f=cart.find(x=>String(x.id)===String(id));if(!f)return;f.qty+=d;if(f.qty<=0)cart=cart.filter(x=>String(x.id)!==String(id));saveCart();openCart(true)}
-function openCart(keep){let html="",tot=0;if(cart.length===0)html="<p>Your order list is empty. Tap Add to add products.</p>";cart.forEach(it=>{let p=products.find(x=>String(x.id)===String(it.id));if(!p)return;tot+=p.price*it.qty;html+=`<div class="cart-row"><div><b>${p.name}</b><br>₦${p.price.toLocaleString()} x ${it.qty} = <b>₦${(p.price*it.qty).toLocaleString()}</b></div><div><button onclick="changeCart('${p.id}',1)" style="width:auto;padding:6px 10px">+</button> <button onclick="changeCart('${p.id}',-1)" style="width:auto;padding:6px 10px">-</button></div></div>`});document.getElementById("cartItems").innerHTML=html;document.getElementById("cartTotal").innerText="Total: ₦"+tot.toLocaleString();cartModal.classList.add("open")}
-function closeCart(){cartModal.classList.remove("open")}
+function changeCart(id,d){
+  let f=cart.find(x=>String(x.id)===String(id));
+  if(!f)return;
+  f.qty+=d;
+  if(f.qty<=0)cart=cart.filter(x=>String(x.id)!==String(id));
+  saveCart();
+  openCart(true);
+}
+function openCart(keep){
+  const modal=document.getElementById("cartModal");
+  const itemsEl=document.getElementById("cartItems");
+  const totalEl=document.getElementById("cartTotal");
+  const checkoutBox=document.querySelector("#cartModal .checkout-box");
+  let html="",tot=0,validCount=0;
+  cart.forEach(it=>{
+    const p=products.find(x=>String(x.id)===String(it.id));
+    if(!p)return;
+    validCount++;
+    const price=Number(p.price)||0, qty=Math.max(1,Number(it.qty)||1);
+    tot+=price*qty;
+    html+=`<div class="cart-row"><div><b>${p.name}</b><br>₦${price.toLocaleString()} x ${qty} = <b>₦${(price*qty).toLocaleString()}</b></div><div><button onclick="changeCart('${p.id}',1)" style="width:auto;padding:6px 10px">+</button> <button onclick="changeCart('${p.id}',-1)" style="width:auto;padding:6px 10px">−</button></div></div>`;
+  });
+  if(!validCount){
+    html='<div class="dm-cart-empty"><div style="font-size:42px">🛒</div><strong>Your cart is empty</strong><p>Add products to your cart to see your order details and checkout here.</p><button type="button" class="btn" onclick="closeCart()">Continue Shopping</button></div>';
+  }
+  itemsEl.innerHTML=html;
+  totalEl.innerText="Total: ₦"+tot.toLocaleString();
+  totalEl.style.display=validCount?"block":"none";
+  if(checkoutBox)checkoutBox.style.display=validCount?"block":"none";
+  modal.classList.add("open");
+  document.body.classList.add("dm-cart-open");
+}
+function closeCart(){
+  const modal=document.getElementById("cartModal");
+  if(modal)modal.classList.remove("open");
+  document.body.classList.remove("dm-cart-open");
+}
 function checkout(){let name=coName.value.trim(),phone=coPhone.value.trim(),addr=coAddr.value.trim();let ok=true;if(!name){eName.classList.add("show");coName.classList.add("error");ok=false}else{eName.classList.remove("show");coName.classList.remove("error")}if(!phone||phone.replace(/\D/g,"").length<10){ePhone.classList.add("show");coPhone.classList.add("error");ok=false}else{ePhone.classList.remove("show");coPhone.classList.remove("error")}if(!addr){eAddr.classList.add("show");coAddr.classList.add("error");ok=false}else{eAddr.classList.remove("show");coAddr.classList.remove("error")}if(!ok)return;if(cart.length===0){alert("Cart is empty");return}let items=cart.map(it=>{let p=products.find(x=>String(x.id)===String(it.id));return {name:p?p.name:"Product",qty:it.qty,price:p?p.price:0}});let total=items.reduce((a,b)=>a+b.price*b.qty,0);let order={id:"DM-"+Date.now().toString().slice(-6),name:name,customer:name,fullName:name,phone:phone,address:addr,deliveryAddress:addr,items:items.map(i=>i.name+" x "+i.qty).join(", "),itemsArr:items,total:total,status:"Order Placed",paymentStatus:"Pending Payment (Processing)",payment:"Moniepoint 4694070911",email:(auth&&auth.currentUser&&auth.currentUser.email)||"",uid:(auth&&auth.currentUser&&auth.currentUser.uid)||"",date:new Date().toLocaleString(),createdAt:Date.now()};
 pushToCloud(order).then(orderRef=>{dmSendNewOrderEmail(orderRef&&orderRef.key);cart=[];localStorage.setItem("dm_cart",JSON.stringify(cart));render();closeCart();alert("Order placed! Payment Status: Pending Payment (Processing). Check Track My Order.");showPage('orders');loadMyOrders();}).catch(e=>alert("Error: "+e.message));}
 function loadMyOrders(){let cur=JSON.parse(localStorage.getItem("dm_current")||"null");let list=document.getElementById("myOrders");if(!cur){list.innerHTML="<p>Please login first</p>";return}
@@ -1670,4 +1704,31 @@ function toggleDmPassword(inputId, button){
 }
 </style>
 
+
+<style id="dm-cart-modal-usability-fix">
+/* Keep the cart above the navigation and make the sheet fully scrollable on phones. */
+#cartModal.modal{z-index:250!important;align-items:flex-end!important;overscroll-behavior:contain!important}
+#cartModal.modal.open{display:flex!important}
+#cartModal .sheet{
+  position:relative!important;z-index:251!important;
+  max-height:calc(100dvh - env(safe-area-inset-top) - 10px)!important;
+  max-height:calc(100vh - env(safe-area-inset-top) - 10px)!important;
+  overflow-y:auto!important;overscroll-behavior:contain!important;
+  padding:18px 16px calc(24px + env(safe-area-inset-bottom))!important;
+  box-sizing:border-box!important;
+}
+#cartModal .sheet h2{margin:4px 38px 12px 0!important;font-size:clamp(23px,6vw,30px)!important}
+#cartModal .sheet .checkout-box{margin:14px 0 4px!important}
+#cartModal .sheet .dm-payment-details{overflow-wrap:anywhere!important}
+#cartModal .sheet .dm-payment-number{letter-spacing:.02em!important}
+#cartModal .dm-cart-empty{text-align:center;padding:20px 8px 12px;color:#17264f}
+#cartModal .dm-cart-empty strong{display:block;font-size:20px;margin:8px 0}
+#cartModal .dm-cart-empty p{color:#64748b;font-size:14px;line-height:1.45;margin:6px auto 14px;max-width:330px}
+#cartModal .dm-cart-empty .btn{max-width:260px;margin:8px auto}
+#bottomNav{z-index:100!important}
+body.dm-cart-open{overflow:hidden!important}
+@supports(height:100dvh){
+  #cartModal .sheet{max-height:calc(100dvh - env(safe-area-inset-top) - 10px)!important}
+}
+</style>
 </body></html>
