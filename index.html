@@ -1292,22 +1292,70 @@ async function checkout(){
   alert("Order placed successfully. Your order is saved and available in Track My Order. Payment remains pending until the admin confirms receipt.");
  }catch(e){console.error("Dynamic Mart checkout/order save failed:",e);alert("We could not confirm your order: "+(e.message||"Please try again."));}
 }
-function loadMyOrders(){let cur=JSON.parse(localStorage.getItem("dm_current")||"null");let list=document.getElementById("myOrders");if(!cur){list.innerHTML="<p>Please login first</p>";return}
+let dmAuthResolved=false;
+let dmOrdersLoadToken=0;
+async function loadMyOrders(){
+ const list=document.getElementById("myOrders");
+ if(!list)return;
+ const token=++dmOrdersLoadToken;
+ let cur=null;
+ try{cur=JSON.parse(localStorage.getItem("dm_current")||"null");}catch(e){cur=null;}
+ const user=auth&&auth.currentUser?auth.currentUser:null;
+ // If Firebase has restored a signed-in user but the local profile is missing
+ // or belongs to a different account, recover the profile from the account node.
+ if(user&&(!cur||String(cur.uid||"")!==String(user.uid))){
+   list.innerHTML="<p style='text-align:center;background:#fff;padding:16px;border-radius:12px'>Restoring your customer account…</p>";
+   try{
+     if(!db)throw new Error("Customer database is unavailable.");
+     const snap=await db.ref("customerAccounts/"+user.uid).once("value");
+     if(token!==dmOrdersLoadToken)return;
+     const profile=snap.val();
+     if(!profile)throw new Error("Your customer profile was not found in Firebase.");
+     cur={...profile,uid:user.uid,email:profile.email||user.email||""};
+     localStorage.setItem("dm_current",JSON.stringify(cur));
+     if(typeof enterStore==="function"&&!document.body.classList.contains("dm-store-active"))enterStore();
+   }catch(e){
+     if(token!==dmOrdersLoadToken)return;
+     console.error("Could not restore customer profile for order tracking:",e);
+     list.innerHTML="<p style='background:#fff7ed;color:#9a3412;padding:14px;border-radius:12px'>We found your sign-in, but could not load your customer profile. Please contact Dynamic Mart support. ("+(e.code||e.message||"Profile unavailable")+")</p>";
+     return;
+   }
+ }
+ if(!cur){
+   if(!dmAuthResolved){
+     list.innerHTML="<p style='text-align:center;background:#fff;padding:16px;border-radius:12px'>Checking your secure sign-in session…</p>";
+   }else{
+     list.innerHTML="<p style='background:#fff7ed;padding:14px;border-radius:12px'>Your customer sign-in is not active on this device. Please sign in again from Account to view your orders.</p>";
+   }
+   return;
+ }
+ const activeUid=(user&&user.uid)||String(cur.uid||"");
+ if(user&&activeUid&&dmWatchingOrdersUid!==activeUid)watchMyOrders(activeUid);
 let myPhone=normPhone(cur.phone), myEmail=String(cur.email||"").trim().toLowerCase(), myUid=(auth&&auth.currentUser&&auth.currentUser.uid)||cur.uid||"";
 let mine=allOrders.filter(o=>(myUid&&o.uid===myUid)||(myEmail&&String(o.email||"").trim().toLowerCase()===myEmail)||(myPhone&&normPhone(o.phone)===myPhone));
 if(!mine.length){list.innerHTML="<p style='text-align:center;color:#888;background:#fff;padding:16px;border-radius:12px'>No orders yet. Go to Home and order.</p>";return}
-mine.sort((a,b)=>b.createdAt-a.createdAt);list.innerHTML=mine.map(o=>{let idx=STAGES.indexOf(o.status);if(idx<0)idx=0;let pct=(idx/(STAGES.length-1))*100;let stepsHTML=STAGES.map((s,i)=>`<div class="step ${i<idx?"done":i===idx?"current":""}"><div class="circle">${STAGE_ICONS[i]}</div><span>${s}</span></div>`).join("");let pay=canonicalPaymentStatus(o.paymentStatus);let payColor=pay==="Payment received"?"#16a34a":pay==="Payment failed"?"#dc2626":pay==="Payment not initiated"?"#64748b":"#d97706";return `<div class="ordercard"><b>Order #${o.id}</b> - ${o.date}<br><span class="paybadge" style="background:${payColor}">● ${pay}</span><p style="margin:8px 0;font-size:13px"><b>${o.name||o.customer}</b> - ${o.phone}<br>${o.items}<br><b>Total: ₦${Number(o.total).toLocaleString()}</b><br>Payment: Moniepoint 4694070911<br>Delivery Address: ${o.address||o.deliveryAddress||""}</p><div class="track"><div class="steps"><div class="line" style="width:${pct}%"></div>${stepsHTML}</div></div><small>● Orange is now on <b>${o.status}</b> — ${o.status==="Order Placed"?"Waiting for admin to confirm.":o.status==="Confirmed"?"Admin confirmed! Preparing your order.":o.status==="Shipped"?"Your order is on the way!":"Delivered. Thank you!"}</small></div>`}).join("")}
+mine.sort((a,b)=>b.createdAt-a.createdAt);list.innerHTML=mine.map(o=>{let idx=STAGES.indexOf(o.status);if(idx<0)idx=0;let pct=(idx/(STAGES.length-1))*100;let stepsHTML=STAGES.map((s,i)=>`<div class="step ${i<idx?"done":i===idx?"current":""}"><div class="circle">${STAGE_ICONS[i]}</div><span>${s}</span></div>`).join("");let pay=canonicalPaymentStatus(o.paymentStatus);let payColor=pay==="Payment received"?"#16a34a":pay==="Payment failed"?"#dc2626":pay==="Payment not initiated"?"#64748b":"#d97706";return `<div class="ordercard"><b>Order #${o.id}</b> - ${o.date}<br><span class="paybadge" style="background:${payColor}">● ${pay}</span><p style="margin:8px 0;font-size:13px"><b>${o.name||o.customer}</b> - ${o.phone}<br>${o.items}<br><b>Total: ₦${Number(o.total).toLocaleString()}</b><br>Payment: Moniepoint 4694070911<br>Delivery Address: ${o.address||o.deliveryAddress||""}</p><div class="track"><div class="steps"><div class="line" style="width:${pct}%"></div>${stepsHTML}</div></div><small>● Orange is now on <b>${o.status}</b> — ${o.status==="Order Placed"?"Waiting for admin to confirm.":o.status==="Confirmed"?"Admin confirmed! Preparing your order.":o.status==="Shipped"?"Your order is on the way!":"Delivered. Thank you!"}</small></div>`}).join("")
+}
 let myOrdersRef=null;
+let dmWatchingOrdersUid="";
 function watchMyOrders(uid){
+ uid=String(uid||"");
+ if(myOrdersRef&&dmWatchingOrdersUid===uid)return;
  if(myOrdersRef){myOrdersRef.off();myOrdersRef=null;}
+ dmWatchingOrdersUid=uid;
  allOrders=[]; saveOrdersLocal(allOrders);
  if(!db || !uid){loadMyOrders();return;}
- myOrdersRef=db.ref("customerOrders/"+uid);
- myOrdersRef.on("value",snap=>{
+ const target=db.ref("customerOrders/"+uid);
+ myOrdersRef=target;
+ target.on("value",snap=>{
    let flat=flattenOrders(snap.val());
    dmNotifyOrderChanges(uid,flat);
    allOrders=flat; saveOrdersLocal(allOrders); loadMyOrders();
- },err=>{console.warn("Order tracking unavailable",err);});
+ },err=>{
+   console.warn("Order tracking unavailable",err);
+   const list=document.getElementById("myOrders");
+   if(list)list.innerHTML="<p style='background:#fff7ed;color:#9a3412;padding:14px;border-radius:12px'>Dynamic Mart could not read your orders from Firebase. Please check the database permissions. Error: "+String(err.code||err.message||"read failed")+"</p>";
+ });
 }
 // Keep customers signed in across app/browser restarts. Firebase LOCAL
 // persistence remembers the authenticated customer until they explicitly log out.
@@ -1355,6 +1403,7 @@ if(dmHasValidLocalSession){authPage.style.display="none";enterStore();}
 else{authPage.style.display="none";}
 if(auth){
  dmAuthReady.then(()=>auth.onAuthStateChanged(async user=>{
+   dmAuthResolved=true;
    if(user&&db){
      if(await dmEnforceCustomerSession(user.uid)){render();return;}
      dmStartCustomerSession(user.uid,false);
@@ -1366,9 +1415,9 @@ if(auth){
      // Do not interrupt a still-valid local 30-day shopping session during
      // Firebase's initial restore; show login only when no valid session exists.
      if(!dmHasValidLocalSession){localStorage.removeItem("dm_current");authPage.style.display="flex";storePage.classList.add("hidden");document.body.classList.remove("dm-store-active");}
-     render();
+     render();loadMyOrders();
    }
- })).catch(e=>{console.warn("Dynamic Mart could not initialize persistent sign-in:",e);if(dmHasValidLocalSession){enterStore();}else{authPage.style.display="flex";storePage.classList.add("hidden");}render();});
+ })).catch(e=>{console.warn("Dynamic Mart could not initialize persistent sign-in:",e);dmAuthResolved=true;if(dmHasValidLocalSession){enterStore();}else{authPage.style.display="flex";storePage.classList.add("hidden");}render();loadMyOrders();});
 }else if(!dmHasValidLocalSession){localStorage.removeItem("dm_current");authPage.style.display="flex";render();}
 </script>
 <script>
