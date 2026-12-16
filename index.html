@@ -433,6 +433,22 @@ body{background:#f5f7ff;color:#101b49}
   letter-spacing:1px;
   font-weight:900;
 }
+
+/* Slightly larger, easier-to-tap cart quantity controls */
+.dm-cart-qty-controls{display:flex;align-items:center;gap:9px;flex:0 0 auto}
+.dm-cart-qty-btn{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;
+  padding:0!important;margin:0!important;border:0!important;border-radius:10px!important;
+  background:#e9edf5!important;color:#101b49!important;font-size:23px!important;
+  font-weight:800!important;line-height:1!important;cursor:pointer!important;
+  touch-action:manipulation;box-shadow:0 1px 2px rgba(15,23,42,.08)
+}
+.dm-cart-qty-btn:active{background:#dce5f5!important}
+@media(max-width:420px){
+  .dm-cart-qty-btn{width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;font-size:24px!important}
+}
+
 </style>
 <meta name="theme-color" content="#0b3cc8">
 <meta name="application-name" content="Dynamic Mart">
@@ -1247,7 +1263,7 @@ function openCart(keep){
     validCount++;
     const price=Number(p.price)||0, qty=Math.max(1,Number(it.qty)||1);
     tot+=price*qty;
-    html+=`<div class="cart-row"><div><b>${p.name}</b><br>₦${price.toLocaleString()} x ${qty} = <b>₦${(price*qty).toLocaleString()}</b></div><div><button onclick="changeCart('${p.id}',1)" style="width:auto;padding:6px 10px">+</button> <button onclick="changeCart('${p.id}',-1)" style="width:auto;padding:6px 10px">−</button></div></div>`;
+    html+=`<div class="cart-row"><div><b>${p.name}</b><br>₦${price.toLocaleString()} x ${qty} = <b>₦${(price*qty).toLocaleString()}</b></div><div class="dm-cart-qty-controls"><button type="button" class="dm-cart-qty-btn" aria-label="Increase quantity" onclick="changeCart('${p.id}',1)">+</button><button type="button" class="dm-cart-qty-btn" aria-label="Decrease quantity" onclick="changeCart('${p.id}',-1)">−</button></div></div>`;
   });
   if(!validCount){
     html='<div class="dm-cart-empty"><div style="font-size:42px">🛒</div><strong>Your cart is empty</strong><p>Add products to your cart to see your order details and checkout here.</p><button type="button" class="btn" onclick="closeCart()">Continue Shopping</button></div>';
