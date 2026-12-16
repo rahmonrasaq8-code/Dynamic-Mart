@@ -1155,17 +1155,31 @@ function openCategory(category){
     const key=dmNormalizeCategoryName(activeCat);
     const matchingProducts=products.filter(product=>dmNormalizeCategoryName(dmCategoryForProduct(product))===key);
     matchingProducts.sort((a,b)=>(Number(a.featuredOrder||0)||999)-(Number(b.featuredOrder||0)||999));
-    target.innerHTML=matchingProducts.map(cardHTML).join("")||'<p style="grid-column:1/-1;padding:20px;text-align:center;color:#64748b">No products have been added to this category yet.</p>';
-    target.scrollIntoView({behavior:"smooth",block:"start"});
+    target.innerHTML=matchingProducts.length?matchingProducts.map(cardHTML).join(""):'<p style="grid-column:1/-1;padding:20px;text-align:center;color:#64748b">No products have been added to this category yet.</p>';
+    target.style.display="grid";
+    setTimeout(()=>target.scrollIntoView({behavior:"smooth",block:"start"}),80);
   }
   updateProductSelectionUI();
 }
 function renderSidebar(){sidebar.innerHTML=`<div class="${activeCat==="All"?"active":""}" onclick="setCat('All')">📂 All Categories</div>`+CATS.map(c=>`<div class="${activeCat===c?"active":""}" onclick="setCat(${JSON.stringify(c)})">› ${c}</div>`).join("")}
 function renderCatsPage(){
-  const cards=dmCategories.map(c=>`<div class="cat" role="button" tabindex="0" data-category="${String(c.name||"").replace(/&/g,"&amp;").replace(/"/g,"&quot;")}" aria-label="View products in ${String(c.name||"").replace(/"/g,"&quot;")}" onclick="openCategory(${JSON.stringify(c.name)})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openCategory(${JSON.stringify(c.name)})}"><img src="${c.img||"https://images.unsplash.com/photo-1542838132-92c53300491e?w=600"}" alt="${c.name}" loading="lazy"><p>${c.name}</p></div>`).join("");
-  catGrid.innerHTML=cards;catGrid2.innerHTML=cards;
-  // Do not duplicate every product card in the hidden Categories page.
-  // Customers select a category and see its products in the main shop grid.
+  const esc=value=>String(value||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+  const cards=dmCategories.map(c=>`<div class="cat dm-category-tile" role="button" tabindex="0" data-category="${esc(c.name)}" aria-label="View products in ${esc(c.name)}"><img src="${esc(c.img||"https://images.unsplash.com/photo-1542838132-92c53300491e?w=600")}" alt="${esc(c.name)}" loading="lazy"><p>${esc(c.name)}</p></div>`).join("");
+  if(catGrid)catGrid.innerHTML=cards;
+  if(catGrid2)catGrid2.innerHTML=cards;
+}
+// Delegate category taps so category names containing &, apostrophes or quotes
+// cannot break inline JavaScript handlers on iPhone Safari.
+if(!window.dmCategoryTileEventsBound){
+  window.dmCategoryTileEventsBound=true;
+  document.addEventListener("click",function(event){
+    const tile=event.target.closest(".dm-category-tile[data-category]");
+    if(tile)openCategory(tile.getAttribute("data-category"));
+  });
+  document.addEventListener("keydown",function(event){
+    const tile=event.target.closest(".dm-category-tile[data-category]");
+    if(tile&&(event.key==="Enter"||event.key===" ")){event.preventDefault();openCategory(tile.getAttribute("data-category"));}
+  });
 }
 function getQty(id){let f=cart.find(x=>String(x.id)===String(id));return f?f.qty:0}
 function cardHTML(p){
