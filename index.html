@@ -1264,8 +1264,34 @@ function closeCart(){
   if(modal)modal.classList.remove("open");
   document.body.classList.remove("dm-cart-open");
 }
-function checkout(){let name=coName.value.trim(),phone=coPhone.value.trim(),addr=coAddr.value.trim();let ok=true;if(!name){eName.classList.add("show");coName.classList.add("error");ok=false}else{eName.classList.remove("show");coName.classList.remove("error")}if(!phone||phone.replace(/\D/g,"").length<10){ePhone.classList.add("show");coPhone.classList.add("error");ok=false}else{ePhone.classList.remove("show");coPhone.classList.remove("error")}if(!addr){eAddr.classList.add("show");coAddr.classList.add("error");ok=false}else{eAddr.classList.remove("show");coAddr.classList.remove("error")}if(!ok)return;if(cart.length===0){alert("Cart is empty");return}let items=cart.map(it=>{let p=products.find(x=>String(x.id)===String(it.id));return {name:p?p.name:"Product",qty:it.qty,price:p?p.price:0}});let total=items.reduce((a,b)=>a+b.price*b.qty,0);let order={id:"DM-"+Date.now().toString().slice(-6),name:name,customer:name,fullName:name,phone:phone,address:addr,deliveryAddress:addr,items:items.map(i=>i.name+" x "+i.qty).join(", "),itemsArr:items,total:total,status:"Order Placed",paymentStatus:"Pending Payment (Processing)",payment:"Moniepoint 4694070911",email:(auth&&auth.currentUser&&auth.currentUser.email)||"",uid:(auth&&auth.currentUser&&auth.currentUser.uid)||"",date:new Date().toLocaleString(),createdAt:Date.now()};
-pushToCloud(order).then(orderRef=>{dmSendNewOrderEmail(orderRef&&orderRef.key);cart=[];localStorage.setItem("dm_cart",JSON.stringify(cart));render();closeCart();alert("Order placed! Payment Status: Pending Payment (Processing). Check Track My Order.");showPage('orders');loadMyOrders();}).catch(e=>alert("Error: "+e.message));}
+async function checkout(){
+ const name=coName.value.trim(),phone=coPhone.value.trim(),addr=coAddr.value.trim();
+ let ok=true;
+ if(!name){eName.classList.add("show");coName.classList.add("error");ok=false}else{eName.classList.remove("show");coName.classList.remove("error")}
+ if(!phone||phone.replace(/\\D/g,"").length<10){ePhone.classList.add("show");coPhone.classList.add("error");ok=false}else{ePhone.classList.remove("show");coPhone.classList.remove("error")}
+ if(!addr){eAddr.classList.add("show");coAddr.classList.add("error");ok=false}else{eAddr.classList.remove("show");coAddr.classList.remove("error")}
+ if(!ok)return;
+ if(!cart.length){alert("Cart is empty");return}
+ try{
+  await dmAuthReady;
+  if(!auth||!auth.currentUser||!db)throw new Error("Your customer sign-in is not ready. Please log in again and retry.");
+  const uid=auth.currentUser.uid;
+  const items=cart.map(it=>{const p=products.find(x=>String(x.id)===String(it.id));return {name:p?p.name:"Product",qty:it.qty,price:p?p.price:0};});
+  const total=items.reduce((a,b)=>a+b.price*b.qty,0);
+  const order={id:"DM-"+Date.now().toString().slice(-6),name,customer:name,fullName:name,phone,address:addr,deliveryAddress:addr,items:items.map(i=>i.name+" x "+i.qty).join(", "),itemsArr:items,total,status:"Order Placed",paymentStatus:"Pending Payment (Processing)",payment:"Moniepoint 4694070911",email:auth.currentUser.email||"",uid,date:new Date().toLocaleString(),createdAt:Date.now()};
+  const orderRef=await pushToCloud(order);
+  if(!orderRef||!orderRef.key)throw new Error("Firebase did not return an order reference.");
+  watchMyOrders(uid);
+  const saved=await db.ref("customerOrders/"+uid+"/"+orderRef.key).once("value");
+  if(!saved.exists())throw new Error("The order could not be verified in your account. Please contact support before paying again.");
+  const verified=normalizeOrder(saved.val(),orderRef.key);
+  allOrders=[verified,...allOrders.filter(o=>o._key!==orderRef.key)];saveOrdersLocal(allOrders);
+  dmSendNewOrderEmail(orderRef.key);
+  cart=[];localStorage.setItem("dm_cart",JSON.stringify(cart));render();closeCart();
+  showPage("orders");loadMyOrders();
+  alert("Order placed successfully. Your order is saved and available in Track My Order. Payment remains pending until the admin confirms receipt.");
+ }catch(e){console.error("Dynamic Mart checkout/order save failed:",e);alert("We could not confirm your order: "+(e.message||"Please try again."));}
+}
 function loadMyOrders(){let cur=JSON.parse(localStorage.getItem("dm_current")||"null");let list=document.getElementById("myOrders");if(!cur){list.innerHTML="<p>Please login first</p>";return}
 let myPhone=normPhone(cur.phone), myEmail=String(cur.email||"").trim().toLowerCase(), myUid=(auth&&auth.currentUser&&auth.currentUser.uid)||cur.uid||"";
 let mine=allOrders.filter(o=>(myUid&&o.uid===myUid)||(myEmail&&String(o.email||"").trim().toLowerCase()===myEmail)||(myPhone&&normPhone(o.phone)===myPhone));
