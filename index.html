@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="dm-build" content="2026-12-13-dm-10-category-update"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dynamic Mart - Shop Smarter. Live Better.</title>
+<html lang="en"><head><meta charset="UTF-8"><meta name="dm-build" content="2026-12-16-dm-11-three-column-mobile-navigation-fix"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dynamic Mart - Shop Smarter. Live Better.</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
 body{background:#f1f5f9;padding-bottom:85px}
@@ -622,7 +622,7 @@ body:not(.dm-store-active) #dmMenuOverlay{display:none!important}
 .dm-account-avatar-nav{width:25px;height:25px;min-width:25px;flex-basis:25px;font-size:14px;box-shadow:none;margin:0 auto 2px;background:#0758e8;color:#fff}
 .dm-account-profile{display:flex;align-items:center;gap:13px;margin-bottom:16px}
 </style>
-<meta name="dm-release" content="2026-12-13-dm-10-category-update"></head><body>
+<meta name="dm-release" content="2026-12-16-dm-11-three-column-mobile-navigation-fix"></head><body>
 
 <header id="topHeader" style="display:none">
 <button type="button" class="dm-menu-trigger" aria-label="Open menu" onclick="openDmMenu()">☰</button>
@@ -664,7 +664,7 @@ body:not(.dm-store-active) #dmMenuOverlay{display:none!important}
 <div id="accountPage" class="hidden" style="padding:14px"><h2>👤 My Account</h2><div id="accountInfo" class="box" style="margin-top:10px"></div></div>
 <div class="modal" id="cartModal"><div class="sheet"><span style="float:right;cursor:pointer;font-size:20px" onclick="closeCart()">✕</span><h2>🛒 Your Cart</h2><div id="cartItems"></div><div id="cartTotal" style="font-weight:900;margin:10px 0"></div><div class="checkout-box"><label>Full Name *</label><input id="coName" placeholder="Enter your full name"><div class="err" id="eName">Please enter your full name</div><label>Phone *</label><input id="coPhone" placeholder="Enter your phone number"><div class="err" id="ePhone">Please enter a valid phone number (at least 10 digits)</div><label>Delivery Address *</label><input id="coAddr" placeholder="Enter your delivery address"><div class="err" id="eAddr">Please enter delivery address</div><div class="dm-payment-details"><strong class="dm-payment-heading">PAYMENT ACCOUNT — PAY FIRST, THEN TAP PLACE ORDER</strong><div class="dm-payment-bank">Moniepoint MFB</div><strong class="dm-payment-number">4694070911</strong><div class="dm-payment-business">Dynamic Design And Prints Enterprise</div></div><button class="btn btn-green" onclick="checkout()">Place Order — I Have Paid ✅</button></div></div></div>
 <a id="waFloat" class="wa-float" href="https://wa.me/2349011231657?text=Hello%20Dynamic%20Mart!%20I%20need%20help" target="_blank" title="Chat on WhatsApp">WA</a>
-<div class="bottom" id="bottomNav" style="display:none"><div onclick="showPage('home',this)" class="active">🏠<br>Home</div><div onclick="showPage('categories',this)">📂<br>Categories</div><div onclick="openCart()">🛒<br>Cart (<span id="cartCount2">0</span>)</div><div onclick="showPage('orders',this)">📋<br>Orders</div><div onclick="showPage('account',this)"><span id="dmAccountAvatar" class="dm-account-avatar dm-account-avatar-nav" aria-label="Customer profile initial">?</span><br>Account</div></div>
+<div class="bottom" id="bottomNav" style="display:none"><div onclick="showPage('home',this)" class="active"><span class="dm-nav-icon">🏠</span><span class="dm-nav-label">Home</span></div><div onclick="showPage('categories',this)"><span class="dm-nav-icon">📂</span><span class="dm-nav-label">Categories</span></div><div onclick="openCart()"><span class="dm-nav-icon">🛒</span><span class="dm-nav-label">Cart <span class="dm-nav-count" id="cartCount2">0</span></span></div><div onclick="showPage('orders',this)"><span class="dm-nav-icon">📋</span><span class="dm-nav-label">Orders</span></div><div onclick="showPage('account',this)"><span id="dmAccountAvatar" class="dm-account-avatar dm-account-avatar-nav" aria-label="Customer profile initial">?</span><span class="dm-nav-label">Account</span></div></div>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
@@ -1584,6 +1584,89 @@ function toggleDmPassword(inputId, button){
 @media(min-width:801px){
   #bottomNav.bottom{min-height:86px!important}
   #bottomNav.bottom>div{font-size:13px!important}
+}
+</style>
+
+
+<style id="dm-three-column-and-clean-navigation">
+/* Mobile shop: three balanced product cards per row, without oversized empty cards. */
+@media (max-width: 700px){
+  body{padding-bottom:86px!important}
+  #storePage #products .grid,#storePage .grid,#products .grid{
+    display:grid!important;
+    grid-template-columns:repeat(3,minmax(0,1fr))!important;
+    gap:8px!important;
+    margin:10px 0 14px!important;
+    align-items:stretch!important;
+  }
+  #storePage .card,#products .card,.card{
+    min-width:0!important;width:100%!important;border-radius:13px!important;
+    padding:0 0 5px!important;box-shadow:0 3px 11px rgba(24,55,145,.08)!important;
+  }
+  #storePage .card img,#products .card img,.card img{
+    width:100%!important;height:clamp(88px,27vw,116px)!important;
+    padding:5px!important;object-fit:contain!important;background:#fff!important;
+  }
+  #storePage .card h3,#products .card h3,.card h3{
+    min-height:34px!important;padding:5px 4px 1px!important;
+    font-size:10px!important;line-height:1.2!important;text-align:center!important;
+    overflow-wrap:anywhere!important;
+  }
+  #storePage .card .product-category,#products .card .product-category,.card .product-category{
+    min-height:25px!important;padding:2px 3px!important;font-size:8px!important;
+    line-height:1.15!important;text-align:center!important;
+  }
+  #storePage .card .price,#products .card .price,.card .price{
+    padding:4px 2px!important;font-size:13px!important;line-height:1.15!important;
+    text-align:center!important;white-space:normal!important;
+  }
+  #storePage .card .rate,#products .card .rate,.card .rate{
+    padding:1px 2px 4px!important;font-size:9px!important;text-align:center!important;
+  }
+  #storePage .card button,#products .card button,.card button{
+    display:flex!important;align-items:center!important;justify-content:center!important;
+    width:calc(100% - 10px)!important;min-width:0!important;height:31px!important;
+    min-height:31px!important;max-height:31px!important;margin:5px!important;
+    padding:0 2px!important;border-radius:18px!important;font-size:9px!important;
+    line-height:1!important;white-space:nowrap!important;overflow:hidden!important;
+  }
+  #bottomNav.bottom{
+    position:fixed!important;left:0!important;right:0!important;bottom:0!important;
+    display:flex!important;justify-content:space-around!important;align-items:center!important;
+    width:100%!important;min-height:76px!important;height:76px!important;
+    padding:7px 3px calc(7px + env(safe-area-inset-bottom))!important;
+    box-sizing:border-box!important;gap:0!important;border-radius:19px 19px 0 0!important;
+    background:rgba(255,255,255,.98)!important;border-top:1px solid #e5eaff!important;
+    box-shadow:0 -4px 18px rgba(10,38,120,.10)!important;z-index:100!important;
+  }
+  #bottomNav.bottom>div{
+    position:relative!important;display:flex!important;flex:1 1 20%!important;
+    width:20%!important;min-width:0!important;height:100%!important;
+    flex-direction:column!important;justify-content:center!important;align-items:center!important;
+    gap:3px!important;margin:0!important;padding:0 1px!important;
+    text-align:center!important;white-space:normal!important;overflow:visible!important;
+    color:#17264f!important;font-size:10px!important;font-weight:600!important;
+    line-height:1.1!important;cursor:pointer!important;
+  }
+  #bottomNav.bottom>div.active{color:#0642d8!important;font-weight:900!important}
+  #bottomNav.bottom>div.active:after{
+    content:""!important;position:absolute!important;left:17%!important;right:17%!important;
+    bottom:0!important;height:3px!important;border-radius:4px!important;background:#0642d8!important;
+  }
+  #bottomNav .dm-nav-icon{display:block!important;font-size:20px!important;line-height:1!important}
+  #bottomNav .dm-nav-label{display:block!important;font-size:10px!important;line-height:1.1!important;white-space:nowrap!important}
+  #bottomNav .dm-nav-count{display:inline-block!important;min-width:15px!important;padding:2px 4px!important;
+    border-radius:9px!important;background:#eaf0ff!important;color:#0738c8!important;font-size:9px!important;font-weight:800!important}
+  #bottomNav .dm-account-avatar-nav{width:30px!important;height:30px!important;min-width:30px!important;
+    margin:0!important;display:flex!important;align-items:center!important;justify-content:center!important;
+    font-size:16px!important;line-height:1!important}
+  .wa-float{bottom:86px!important;width:48px!important;height:48px!important}
+}
+@media(max-width:360px){
+  #storePage #products .grid,#storePage .grid,#products .grid{gap:6px!important}
+  #storePage .card h3,#products .card h3,.card h3{font-size:9px!important}
+  #bottomNav.bottom>div{font-size:9px!important}
+  #bottomNav .dm-nav-label{font-size:9px!important}
 }
 </style>
 
