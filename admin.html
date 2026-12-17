@@ -48,6 +48,14 @@ button{font:inherit;cursor:pointer;background:linear-gradient(135deg,#155eef,#28
 <div id="dmBodyLotionPreview" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:9px"></div>
 <button type="button" onclick="importDMBodyLotions()">➕ Add these 11 body-care products to Dynamic Mart</button>
 <p id="dmBodyLotionStatus" style="font-size:13px;color:#475569;margin:8px 0 0"></p></div>
+
+<div class="card" id="dmDec17SkincareGroceriesImportCard" style="margin-top:12px">
+<h3>🛍️ Add 68 skincare, body-care, fragrance & grocery products</h3>
+<p style="font-size:13px;line-height:1.5;color:#64748b">68 products with sizes and suggested selling prices. Each item has its own labelled product illustration. Existing matching products are updated rather than added again; duplicate matching entries are consolidated. Unrelated products and settings are preserved. Prices and sizes are estimates and should be checked against the actual packs before publishing.</p>
+<div id="dmDec17CataloguePreview" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:9px"></div>
+<button type="button" onclick="importDMDec17SkincareGroceries()">➕ Add these 68 products to Dynamic Mart</button>
+<p id="dmDec17CatalogueStatus" style="font-size:13px;color:#475569;margin:8px 0 0"></p>
+</div>
 <div class="card" id="whiteSecretImportCard" style="margin-top:12px"><h3>🧴 Add White Secret & skincare products</h3><p style="font-size:13px;line-height:1.5;color:#64748b">11 product entries transcribed from your Sage receipt. Each price includes the extra ₦300. Product pictures are included where a matching pack image was found; other entries use clearly labelled illustrative artwork. Existing unrelated products will be preserved.</p><div id="whiteSecretPreview" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:9px"></div><button type="button" onclick="importWhiteSecretCatalogue()">➕ Add these 11 products to Dynamic Mart</button><p id="whiteSecretStatus" style="font-size:13px;color:#475569;margin:8px 0 0"></p></div>
 <div class="card" id="dmLadiesSoapImportCard" style="margin-top:12px">
 <h3>🧼 Add 39 ladies’ soaps</h3>
@@ -1090,6 +1098,73 @@ async function importDMBodyLotions(){
   status.textContent="Complete: "+added+" new products added; "+updated+" matching products updated. Refresh the Products list to view them.";
   alert("Body-care catalogue processed: "+added+" added; "+updated+" matching products updated. Existing unrelated products were preserved.");
  }catch(e){console.error("Body-care catalogue import failed",e);status.textContent="Import failed: "+(e&&e.message?e.message:"Check Firebase connection and permissions.");alert("Could not add the body-care products: "+(e&&e.message?e.message:"Please try again."));}
+}
+</script>
+
+
+<script id="dmDec17SkincareGroceriesCatalogue">
+/* 68 products supplied in the 17 December request. Pack sizes and prices are preliminary estimates. */
+const DM_DEC17_SKINCARE_GROCERY_PRODUCTS = [{"name": "Face Facts Restore + Clarity Salicylic Acid Serum", "unit": "30ml", "price": 5500, "cat": "Skincare & Personal Care", "emoji": "🧴"}, {"name": "Face Facts Revive + Refresh Hyaluronic Acid Serum", "unit": "30ml", "price": 5500, "cat": "Skincare & Personal Care", "emoji": "🧴"}, {"name": "Face Facts Soothe + Glow Niacinamide Serum", "unit": "30ml", "price": 5500, "cat": "Skincare & Personal Care", "emoji": "🧴"}, {"name": "Face Facts Moisture Restore Ceramide Serum", "unit": "30ml", "price": 6000, "cat": "Skincare & Personal Care", "emoji": "🧴"}, {"name": "Face Facts Revive + Brighten Caffeine Serum", "unit": "30ml", "price": 5500, "cat": "Skincare & Personal Care", "emoji": "🧴"}, {"name": "Face Facts Revitalise Polypeptide Serum", "unit": "30ml", "price": 5500, "cat": "Skincare & Personal Care", "emoji": "🧴"}, {"name": "Face Facts Brighten + Illuminate Vitamin C Serum", "unit": "30ml", "price": 6000, "cat": "Skincare & Personal Care", "emoji": "🧴"}, {"name": "Face Facts Glow + Resurface Lactic Acid AHA Serum", "unit": "30ml", "price": 5500, "cat": "Skincare & Personal Care", "emoji": "🧴"}, {"name": "Face Facts Renew + Radiance Retinol Serum", "unit": "30ml", "price": 5500, "cat": "Skincare & Personal Care", "emoji": "🧴"}, {"name": "Face Facts Firm + Revitalise Collagen Serum", "unit": "30ml", "price": 5500, "cat": "Skincare & Personal Care", "emoji": "🧴"}, {"name": "Face Facts Nourish + Restore Ceramide Serum", "unit": "30ml", "price": 5500, "cat": "Skincare & Personal Care", "emoji": "🧴"}, {"name": "Face Facts Soothing Facial Toner", "unit": "200ml", "price": 6000, "cat": "Skincare & Personal Care", "emoji": "🧴"}, {"name": "The Ordinary Glycolic Acid 7% Exfoliating Toner", "unit": "240ml", "price": 25000, "cat": "Skincare & Personal Care", "emoji": "🧴"}, {"name": "Neutrogena Alcohol-Free Toner", "unit": "250ml", "price": 12000, "cat": "Skincare & Personal Care", "emoji": "🧴"}, {"name": "Neutrogena Oil-Free Acne Stress Control", "unit": "177ml", "price": 15000, "cat": "Skincare & Personal Care", "emoji": "🧴"}, {"name": "Clean & Clear Essentials", "unit": "150ml", "price": 5000, "cat": "Skincare & Personal Care", "emoji": "🧴"}, {"name": "Clean & Clear Morning Burst Facial Cleanser", "unit": "150ml", "price": 6000, "cat": "Skincare & Personal Care", "emoji": "🧴"}, {"name": "Simple Moisturising Facial Wash", "unit": "150ml", "price": 8000, "cat": "Skincare & Personal Care", "emoji": "🧴"}, {"name": "Simple Refreshing Facial Wash", "unit": "150ml", "price": 8000, "cat": "Skincare & Personal Care", "emoji": "🧴"}, {"name": "Bio-Oil Skincare Oil", "unit": "125ml", "price": 18000, "cat": "Skincare & Personal Care", "emoji": "🧴"}, {"name": "Palmer's Cocoa Butter Formula Skin Therapy Oil", "unit": "150ml", "price": 18000, "cat": "Skincare & Personal Care", "emoji": "🧴"}, {"name": "Olay Dark Spot Correcting Body Lotion", "unit": "502ml", "price": 23000, "cat": "Skincare & Personal Care", "emoji": "🧴"}, {"name": "Olay AHA + Vitamin C Body Lotion", "unit": "502ml", "price": 23000, "cat": "Skincare & Personal Care", "emoji": "🧴"}, {"name": "Aveeno Stress Relief Moisturizing Lotion", "unit": "532ml", "price": 22000, "cat": "Skincare & Personal Care", "emoji": "🧴"}, {"name": "Dr. Rashel Face Wash", "unit": "100g", "price": 7000, "cat": "Skincare & Personal Care", "emoji": "🧴"}, {"name": "Too White Cream", "unit": "50g", "price": 6000, "cat": "Skincare & Personal Care", "emoji": "🧴"}, {"name": "SOD Face Cream", "unit": "50g", "price": 6000, "cat": "Skincare & Personal Care", "emoji": "🧴"}, {"name": "Face Smoothie Face Cream Corrector", "unit": "50g", "price": 7000, "cat": "Skincare & Personal Care", "emoji": "🧴"}, {"name": "Biocos Beauty Cream 5 in 1", "unit": "50g", "price": 7000, "cat": "Skincare & Personal Care", "emoji": "🧴"}, {"name": "Collagen Snail Cream", "unit": "50g", "price": 8000, "cat": "Skincare & Personal Care", "emoji": "🧴"}, {"name": "Alpha Arbutin Sugar Scrub (AHA 30% + BHA 2%)", "unit": "250g", "price": 8000, "cat": "Skincare & Personal Care", "emoji": "🧴"}, {"name": "Whitening Peel Off Mask", "unit": "100g", "price": 5000, "cat": "Skincare & Personal Care", "emoji": "🧴"}, {"name": "Face Clear Cream", "unit": "50g", "price": 6000, "cat": "Skincare & Personal Care", "emoji": "🧴"}, {"name": "Acne Face Clear Cream", "unit": "50g", "price": 6000, "cat": "Skincare & Personal Care", "emoji": "🧴"}, {"name": "Dark Circle Treatment", "unit": "20g", "price": 7000, "cat": "Skincare & Personal Care", "emoji": "🧴"}, {"name": "Skin Therapy Oil", "unit": "60ml", "price": 12000, "cat": "Skincare & Personal Care", "emoji": "🧴"}, {"name": "Dove Body Lotion", "unit": "400ml", "price": 12000, "cat": "Skincare & Personal Care", "emoji": "🧴"}, {"name": "Dove Body Wash", "unit": "500ml", "price": 12000, "cat": "Skincare & Personal Care", "emoji": "🧴"}, {"name": "Aveeno Moisturising Lotion", "unit": "532ml", "price": 22000, "cat": "Skincare & Personal Care", "emoji": "🧴"}, {"name": "Olay Body Lotion", "unit": "502ml", "price": 18000, "cat": "Skincare & Personal Care", "emoji": "🧴"}, {"name": "Palmer's Skin Therapy Oil", "unit": "150ml", "price": 18000, "cat": "Skincare & Personal Care", "emoji": "🧴"}, {"name": "Bio-Oil", "unit": "125ml", "price": 18000, "cat": "Skincare & Personal Care", "emoji": "🧴"}, {"name": "Collagen Body Lotion", "unit": "400ml", "price": 10000, "cat": "Skincare & Personal Care", "emoji": "🧴"}, {"name": "Vitamin C Body Lotion", "unit": "400ml", "price": 10000, "cat": "Skincare & Personal Care", "emoji": "🧴"}, {"name": "Goldie Body Products", "unit": "400ml", "price": 8000, "cat": "Skincare & Personal Care", "emoji": "🧴"}, {"name": "Extra Acne Soap", "unit": "100g", "price": 3000, "cat": "Skincare & Personal Care", "emoji": "🧼"}, {"name": "Exfoliating Bar Soap", "unit": "100g", "price": 3000, "cat": "Skincare & Personal Care", "emoji": "🧼"}, {"name": "Facial Cleansing Soap", "unit": "100g", "price": 3000, "cat": "Skincare & Personal Care", "emoji": "🧼"}, {"name": "Herbal Acne Soap", "unit": "100g", "price": 3000, "cat": "Skincare & Personal Care", "emoji": "🧼"}, {"name": "Beauty Bathing Soap", "unit": "100g", "price": 2500, "cat": "Skincare & Personal Care", "emoji": "🧼"}, {"name": "Goldie Perfume", "unit": "100ml", "price": 8000, "cat": "Fragrances & Accessories", "emoji": "🌸"}, {"name": "Parley Goldie Perfume", "unit": "100ml", "price": 10000, "cat": "Fragrances & Accessories", "emoji": "🌸"}, {"name": "Assorted Arabic Perfumes", "unit": "100ml", "price": 15000, "cat": "Fragrances & Accessories", "emoji": "🌸"}, {"name": "Assorted Body Sprays", "unit": "200ml", "price": 5000, "cat": "Fragrances & Accessories", "emoji": "🌸"}, {"name": "Assorted Body Mists", "unit": "250ml", "price": 6000, "cat": "Fragrances & Accessories", "emoji": "🌸"}, {"name": "Perfume Oils", "unit": "12ml", "price": 4000, "cat": "Fragrances & Accessories", "emoji": "🌸"}, {"name": "Kellogg's Rice Krispies", "unit": "340g", "price": 11000, "cat": "Food & Groceries", "emoji": "🥣"}, {"name": "Kellogg's Corn Flakes", "unit": "500g", "price": 7000, "cat": "Food & Groceries", "emoji": "🥣"}, {"name": "Kellogg's Fruit 'n Fibre", "unit": "500g", "price": 12000, "cat": "Food & Groceries", "emoji": "🥣"}, {"name": "Kellogg's Coco Pops", "unit": "350g", "price": 7000, "cat": "Food & Groceries", "emoji": "🥣"}, {"name": "Nestlé Corn Flakes", "unit": "500g", "price": 6000, "cat": "Food & Groceries", "emoji": "🥣"}, {"name": "Hungry Jack Pancake Mix", "unit": "907g", "price": 12000, "cat": "Food & Groceries", "emoji": "🥣"}, {"name": "Pancake Mix", "unit": "500g", "price": 5000, "cat": "Food & Groceries", "emoji": "🥣"}, {"name": "Golden Morn", "unit": "500g", "price": 4500, "cat": "Food & Groceries", "emoji": "🥣"}, {"name": "Ovaltine", "unit": "400g", "price": 8000, "cat": "Food & Groceries", "emoji": "🥣"}, {"name": "Loya Milk", "unit": "400g", "price": 4500, "cat": "Food & Groceries", "emoji": "🥣"}, {"name": "Macaroni", "unit": "500g", "price": 2000, "cat": "Food & Groceries", "emoji": "🥣"}, {"name": "Pasta", "unit": "500g", "price": 2000, "cat": "Food & Groceries", "emoji": "🥣"}];
+function dmDec17Illustration(p){
+ const esc=s=>String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+ const name=esc(p.name),unit=esc(p.unit),emoji=esc(p.emoji);
+ const grocery=p.cat==="Food & Groceries";
+ const fill=grocery?"#fef3c7":(p.cat==="Fragrances & Accessories"?"#fce7f3":"#dbeafe");
+ const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="420" height="420" viewBox="0 0 420 420">
+ <rect width="420" height="420" rx="28" fill="#f8fafc"/>
+ <rect x="65" y="35" width="290" height="350" rx="28" fill="${fill}" stroke="#cbd5e1" stroke-width="3"/>
+ <rect x="125" y="62" width="170" height="28" rx="8" fill="#155eef"/>
+ <text x="210" y="82" font-family="Arial" font-size="16" font-weight="bold" text-anchor="middle" fill="white">DYNAMIC MART</text>
+ <text x="210" y="190" font-family="Arial" font-size="94" text-anchor="middle">${emoji}</text>
+ <foreignObject x="85" y="225" width="250" height="90"><div xmlns="http://www.w3.org/1999/xhtml" style="font-family:Arial,sans-serif;font-size:19px;font-weight:700;text-align:center;color:#14213d;line-height:1.2;display:flex;align-items:center;justify-content:center;height:90px;overflow:hidden">${name}</div></foreignObject>
+ <text x="210" y="345" font-family="Arial" font-size="21" font-weight="bold" text-anchor="middle" fill="#155eef">${unit}</text>
+ </svg>`;
+ return "data:image/svg+xml;charset=UTF-8,"+encodeURIComponent(svg);
+}
+(function(){
+ const box=document.getElementById("dmDec17CataloguePreview");if(!box)return;
+ box.innerHTML=DM_DEC17_SKINCARE_GROCERY_PRODUCTS.map(p=>`<div style="border:1px solid #e7edf5;border-radius:11px;padding:8px;background:#fff;min-width:0">
+ <img src="${dmDec17Illustration(p)}" alt="${p.name} illustration" loading="lazy" style="width:100%;height:105px;object-fit:contain;border-radius:8px;background:#f8fafc">
+ <b style="display:block;font-size:12px;margin-top:5px;line-height:1.35">${p.name}</b>
+ <small style="color:#64748b">${p.unit} · ${p.cat}</small>
+ <b style="display:block;color:#155eef;margin-top:4px">₦${Number(p.price).toLocaleString("en-NG")}</b>
+ <small style="display:block;color:#b45309;margin-top:3px">Illustrative picture</small></div>`).join("");
+})();
+async function importDMDec17SkincareGroceries(){
+ const status=document.getElementById("dmDec17CatalogueStatus");
+ try{
+  if(!db){alert("Firebase is not connected. Sign in to the admin page first.");return;}
+  if(!confirm("Add the 68 skincare, body-care, fragrance and grocery products with the listed sizes, prices and illustrations? Matching existing products will be updated, duplicate matching entries consolidated, and unrelated products preserved."))return;
+  status.textContent="Checking all existing Dynamic Mart products and preparing the catalogue…";
+  const snap=await db.ref("products").once("value"),existing=snap.val()||{};
+  const norm=v=>String(v||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+  const updates={},now=Date.now();let added=0,updated=0,duplicatesRemoved=0;
+  const all=Object.entries(existing);
+  const claimed=new Set();
+  for(let i=0;i<DM_DEC17_SKINCARE_GROCERY_PRODUCTS.length;i++){
+   const p=DM_DEC17_SKINCARE_GROCERY_PRODUCTS[i],n=norm(p.name);
+   const matches=all.filter(([key,v])=>v&&!claimed.has(key)&&norm(v.name)===n);
+   const key=matches.length?matches[0][0]:"dm_dec17_skincare_grocery_"+String(i+1).padStart(2,"0");
+   const img=dmDec17Illustration(p);
+   const data={name:p.name,price:p.price,oldPrice:0,old:0,pricePending:false,cat:p.cat,img,emoji:p.emoji,disc:"",rate:"4.8",unit:p.unit,description:p.name+" - "+p.unit,sku:key,catalogue:"dec17-skincare-body-fragrance-grocery-68",imageStatus:"labelled Dynamic Mart product illustration; exact retail pack photo not verified",updatedAt:now};
+   if(matches.length){
+    claimed.add(key);updates["products/"+key]=Object.assign({},matches[0][1],data,{createdAt:matches[0][1].createdAt||now});
+    updated++;
+    for(let j=1;j<matches.length;j++){
+     claimed.add(matches[j][0]);updates["products/"+matches[j][0]]=null;duplicatesRemoved++;
+    }
+   }else{
+    updates["products/"+key]=Object.assign({},data,{createdAt:now});added++;
+   }
+  }
+  await db.ref().update(updates);
+  status.textContent="Complete: "+added+" new products added; "+updated+" existing products updated; "+duplicatesRemoved+" duplicate matching entries consolidated. Other products and settings were preserved.";
+  alert("Catalogue update complete: "+added+" added, "+updated+" updated, "+duplicatesRemoved+" duplicate entries consolidated. Refresh the Products list to view the items.");
+ }catch(e){
+  console.error("Dec 17 skincare and grocery import failed",e);
+  status.textContent="Import failed: "+(e&&e.message?e.message:"Check Firebase connection and permissions.");
+  alert("Could not add the products: "+(e&&e.message?e.message:"Please try again."));
+ }
 }
 </script>
 
