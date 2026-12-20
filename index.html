@@ -985,7 +985,7 @@ function flattenOrders(val){
   return out;
 }
 function saveOrdersLocal(o){allOrders=o;localStorage.setItem("dm_orders",JSON.stringify(o));localStorage.setItem("orders",JSON.stringify(o))}
-// Dynamic Mart order confirmation email endpoint (Google Apps Script + Brevo).
+// Dynamic Mart order confirmation email endpoint (Google Apps Script).
 const DM_EMAIL_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyC4VGhMsL84MWM8N4uCa_8QLqBfYrgEteCcDV2oE6ShER75WPlE55I5p1dtt97G_E/exec";
 function dmPostEmailEvent(payload){
  const user=auth&&auth.currentUser;
@@ -1351,7 +1351,7 @@ function watchMyOrders(uid){
  myOrdersRef=target;
  target.on("value",snap=>{
    let flat=flattenOrders(snap.val());
-   dmNotifyOrderChanges(uid,flat);
+   // Status emails are sent once by the admin dashboard after a successful status update.
    allOrders=flat; saveOrdersLocal(allOrders); loadMyOrders();
  },err=>{
    console.warn("Order tracking unavailable",err);
