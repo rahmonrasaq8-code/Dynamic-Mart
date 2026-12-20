@@ -917,21 +917,37 @@ if(db){
     try{localStorage.setItem("dm_customer_ads_cache",JSON.stringify(customerAds));}catch(_e){}
     renderCustomerAds();
   },err=>{console.warn("Customer advertisements could not be loaded",err);renderCustomerAds();});
-  db.ref("products").on("value",snap=>{
-    dmFirebaseProductsLoaded=true;
-    let v=snap.val();
-    if(!v || !Object.keys(v).length){
-      if(!_seeding){ _seeding=true; DEFAULT_PRODUCTS.forEach(p=>{ db.ref("products").push({name:p.name,price:p.price,oldPrice:p.old,old:p.old,cat:p.cat,img:p.img,emoji:"🛒",disc:p.disc,rate:p.rate}); }); }
-      products=[...DEFAULT_PRODUCTS]; dmProductsLoaded=true;
-      try{localStorage.setItem("dm_products_cache",JSON.stringify(products));}catch(e){console.warn("Product cache could not be saved",e)}
-      dmWriteProductCache(products).catch(e=>console.warn("Full product cache could not be saved",e));
-      render(); ensureFeaturedCatalog(); return;
-    }
-    products=Object.keys(v).map(k=>normalizeFB(v[k],k));
+  // Read the full catalogue once on page entry, then receive only the changed product
+  // records. A whole-tree value listener re-downloads every embedded product image
+  // whenever any single product is edited.
+  const productsRef=db.ref("products");
+  let productMap=Object.create(null),productSyncStarted=false;
+  const saveCustomerProductCache=()=>{
+    products=Object.values(productMap);
     dmProductsLoaded=true;
     try{localStorage.setItem("dm_products_cache",JSON.stringify(products));}catch(e){console.warn("Product cache could not be saved",e)}
     dmWriteProductCache(products).catch(e=>console.warn("Full product cache could not be saved",e));
-    render(); ensureFeaturedCatalog();
+    render();
+  };
+  productsRef.once("value").then(snap=>{
+    if(productSyncStarted)return;
+    productSyncStarted=true;dmFirebaseProductsLoaded=true;
+    productMap=Object.create(null);
+    snap.forEach(child=>{productMap[child.key]=normalizeFB(child.val()||{},child.key);});
+    if(!Object.keys(productMap).length){
+      products=[...DEFAULT_PRODUCTS];dmProductsLoaded=true;
+      try{localStorage.setItem("dm_products_cache",JSON.stringify(products));}catch(e){console.warn("Product cache could not be saved",e)}
+      dmWriteProductCache(products).catch(e=>console.warn("Full product cache could not be saved",e));
+      render();
+      if(!_seeding){_seeding=true;DEFAULT_PRODUCTS.forEach(p=>productsRef.push({name:p.name,price:p.price,oldPrice:p.old,old:p.old,cat:p.cat,img:p.img,emoji:"🛒",disc:p.disc,rate:p.rate}));}
+    }else{saveCustomerProductCache();}
+    productsRef.on("child_added",child=>{productMap[child.key]=normalizeFB(child.val()||{},child.key);saveCustomerProductCache();},e=>console.warn("Product additions could not be synced",e));
+    productsRef.on("child_changed",child=>{productMap[child.key]=normalizeFB(child.val()||{},child.key);saveCustomerProductCache();},e=>console.warn("Product changes could not be synced",e));
+    productsRef.on("child_removed",child=>{delete productMap[child.key];saveCustomerProductCache();},e=>console.warn("Product removals could not be synced",e));
+    ensureFeaturedCatalog();
+  }).catch(e=>{
+    console.warn("Firebase products could not be loaded",e);
+    if(!dmProductsLoaded){products=[...DEFAULT_PRODUCTS];render();}
   });
 }
 renderCustomerAds();

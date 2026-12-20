@@ -161,7 +161,27 @@ function showDash(){ document.getElementById("loginBox").classList.add("hidden")
   db.ref("orders").on("value",s=>{let v=s.val()||{};legacyOrders=Object.keys(v).map(k=>({...v[k],_key:"orders/"+k}));refreshOrders();},e=>{console.error("Legacy orders read failed:",e);});
   db.ref("customerOrders").on("value",s=>{let v=s.val()||{};customerOrderRows=[];Object.keys(v).forEach(uid=>{let group=v[uid]||{};Object.keys(group).forEach(k=>{if(group[k]&&typeof group[k]==="object")customerOrderRows.push({...group[k],_key:"customerOrders/"+uid+"/"+k});});});refreshOrders();},e=>{console.error("Customer orders read failed:",e);const l=document.getElementById("ordersList");if(l)l.innerHTML='<p style="background:#fff1f2;color:#991b1b;padding:14px;border-radius:12px"><b>Customer orders could not be loaded.</b><br>Check Firebase Realtime Database read permission for the admin account at customerOrders. Details: '+safeText(e.message||e.code||"unknown error")+'</p>';});
   db.ref("deletedOrders").on("value",s=>{deletedOrders=[];s.forEach(c=>{const v=c.val()||{};deletedOrders.push({...v,_archiveKey:c.key});});renderOrders();},e=>console.error("Deleted orders read failed:",e));
-  db.ref("products").on("value",s=>{ products=[]; s.forEach(c=>{let v=c.val()||{}; v._key=c.key; products.push(v)}); renderProds(); ensureFeaturedCatalogAdmin(); autoCategorizeExistingProducts(); });
+  // One initial catalogue read, followed by per-product events. This avoids
+  // downloading every product image again after a single product edit.
+  const adminProductsRef=db.ref("products");
+  let adminProductSyncStarted=false;
+  const upsertAdminProduct=(key,value)=>{
+    const item={...(value||{}),_key:key};
+    const index=products.findIndex(p=>p._key===key);
+    if(index<0)products.push(item);else products[index]=item;
+    renderProds();
+  };
+  adminProductsRef.once("value").then(s=>{
+    if(adminProductSyncStarted)return;
+    adminProductSyncStarted=true;products=[];
+    s.forEach(c=>{const v=c.val()||{};v._key=c.key;products.push(v);});
+    renderProds();
+    autoCategorizeExistingProducts();
+    ensureFeaturedCatalogAdmin();
+    adminProductsRef.on("child_added",c=>upsertAdminProduct(c.key,c.val()),e=>console.warn("Product additions could not be synced",e));
+    adminProductsRef.on("child_changed",c=>upsertAdminProduct(c.key,c.val()),e=>console.warn("Product changes could not be synced",e));
+    adminProductsRef.on("child_removed",c=>{products=products.filter(p=>p._key!==c.key);renderProds();},e=>console.warn("Product removals could not be synced",e));
+  }).catch(e=>console.error("Products could not be loaded:",e));
   db.ref("ads").on("value",s=>{ ads=[]; s.forEach(c=>{let v=c.val()||{}; v._key=c.key; ads.push(v)}); renderAds(); });
   db.ref("settings/categories").on("value",s=>{adminCategories=s.val()||{};ensureDynamicMartCategories();if(!Object.keys(adminCategories).length){db.ref("settings/category").once("value").then(old=>{const c=old.val()||{name:"Foodstuffs",img:DEFAULT_CATEGORY_IMAGE};adminCategories={foodstuffs:{name:c.name||"Foodstuffs",img:c.img||DEFAULT_CATEGORY_IMAGE}};renderCategoryManager();updateProductCategoryOptions();});}else{renderCategoryManager();updateProductCategoryOptions();renderProds();}});
   db.ref("settings").once("value",s=>{ let d=s.val()||{}; if(d.shopName) document.getElementById("dName").value=d.shopName; if(d.tagline) document.getElementById("dTag").value=d.tagline; if(d.announcement) document.getElementById("dAnn").value=d.announcement; if(d.bannerTitle) document.getElementById("dBanner").value=d.bannerTitle; if(d.bannerSub) document.getElementById("dBannerSub").value=d.bannerSub; if(d.bannerImg) document.getElementById("dBannerImg").value=d.bannerImg; if(d.primaryColor) document.getElementById("dColor").value=d.primaryColor; if(d.whatsapp) document.getElementById("dWA").value=d.whatsapp; if(d.deliveryFee!==undefined) document.getElementById("dFee").value=d.deliveryFee; });
@@ -514,11 +534,15 @@ async function ensureDynamicMartCategories(){
  }catch(e){dmCategorySeedStarted=false;console.warn("Category list setup could not finish:",e);}
 }
 async function autoCategorizeExistingProducts(){
+ if(dmAutoCategoryStarted)return;
+ dmAutoCategoryStarted=true;
  try{
-  const snap=await db.ref("products").once("value"),updates={};
-  snap.forEach(child=>{
-   const p=child.val()||{},mapped=dmGuessCategory(p.name,p.cat);
-   if(mapped&&String(p.cat||"")!==mapped)updates[child.key+"/cat"]=mapped;
+  // Reuse the catalogue already loaded for the admin screen; do not issue
+  // another full products read just to determine category corrections.
+  const updates={};
+  products.forEach(p=>{
+   const mapped=dmGuessCategory(p.name,p.cat);
+   if(mapped&&String(p.cat||"")!==mapped)updates[p._key+"/cat"]=mapped;
   });
   if(Object.keys(updates).length)await db.ref("products").update(updates);
  }catch(e){dmAutoCategoryStarted=false;console.warn("Automatic category matching could not finish:",e);}
