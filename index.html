@@ -1361,7 +1361,7 @@ function watchMyOrders(uid){
  const target=db.ref("customerOrders/"+uid);
  myOrdersRef=target;
  target.on("value",snap=>{
-   let flat=flattenOrders(snap.val());
+   let flat=flattenOrders(snap.val()).map(order=>({...order,uid:order.uid||uid}));
    allOrders=flat; saveOrdersLocal(allOrders); loadMyOrders();
  },err=>{
    console.warn("Order tracking unavailable",err);
