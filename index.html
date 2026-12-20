@@ -985,7 +985,7 @@ function flattenOrders(val){
   return out;
 }
 function saveOrdersLocal(o){allOrders=o;localStorage.setItem("dm_orders",JSON.stringify(o));localStorage.setItem("orders",JSON.stringify(o))}
-// Dynamic Mart order confirmation email endpoint (Google Apps Script).
+// Dynamic Mart order confirmation email endpoint (Google Apps Script + Brevo).
 const DM_EMAIL_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyC4VGhMsL84MWM8N4uCa_8QLqBfYrgEteCcDV2oE6ShER75WPlE55I5p1dtt97G_E/exec";
 function dmPostEmailEvent(payload){
  const user=auth&&auth.currentUser;
@@ -1127,7 +1127,26 @@ async function dmMenuResetPassword(){
 document.addEventListener("keydown",function(event){if(event.key==="Escape")closeDmMenu();});
 
 function enterStore(){let cur=JSON.parse(localStorage.getItem("dm_current")||"null");if(!cur)return;document.body.classList.add("dm-store-active");authPage.style.display="none";storePage.classList.remove("hidden");let nav=document.getElementById("bottomNav");if(nav)nav.style.display="flex";let hd=document.getElementById("topHeader");if(hd)hd.style.display="flex";let lv=document.getElementById("liveDot");if(lv)lv.style.display="block";let wa=document.getElementById("waFloat");if(wa)wa.style.display="flex";welcomeName.innerText="Hi, "+cur.name+" 👋";const dmInitial=(Array.from(String(cur.name||cur.email||"Customer").trim())[0]||"C").toLocaleUpperCase();const dmAvatar=document.getElementById("dmAccountAvatar");if(dmAvatar){dmAvatar.textContent=dmInitial;dmAvatar.setAttribute("aria-label",String(cur.name||"Customer")+" profile");}const dmHeaderAvatar=document.getElementById("dmHeaderAvatar");if(dmHeaderAvatar){dmHeaderAvatar.textContent=dmInitial;dmHeaderAvatar.setAttribute("aria-label",String(cur.name||"Customer")+" profile");}accountInfo.innerHTML=`<div class="dm-account-profile"><span class="dm-account-avatar" aria-hidden="true">${dmInitial.replace(/[&<>"']/g,"")}</span><b>${cur.name}</b></div><br>Phone: ${cur.phone}<br>Email: ${cur.email||""}<br><br><a href="https://wa.me/2349011231657?text=Hello%20Dynamic%20Mart!%20I%20need%20help" target="_blank" style="display:block;text-align:center;background:#25D366;color:#fff;padding:12px;border-radius:10px;text-decoration:none;font-weight:800;margin-bottom:10px">💬 WhatsApp Support — 09011231657</a><button class="btn" onclick="showPage('orders')">📦 Track My Order</button><button class="btn" style="background:#dc2626;margin-top:10px" onclick="logout()">🚪 Logout</button>`;render();loadMyOrders()}
-function showPage(p,el){closeCart();storePage.classList.toggle("hidden",p!=="home");categoriesPage.classList.toggle("hidden",p!=="categories");ordersPage.classList.toggle("hidden",p!=="orders");accountPage.classList.toggle("hidden",p!=="account");if(el){document.querySelectorAll(".bottom div").forEach(d=>d.classList.remove("active"));el.classList.add("active")}if(p==="orders")loadMyOrders();if(p==="categories")renderCatsPage();window.scrollTo(0,0)}
+function showPage(p,el){
+ closeCart();
+ storePage.classList.toggle("hidden",p!=="home");
+ categoriesPage.classList.toggle("hidden",p!=="categories");
+ ordersPage.classList.toggle("hidden",p!=="orders");
+ accountPage.classList.toggle("hidden",p!=="account");
+ if(el){document.querySelectorAll(".bottom div").forEach(d=>d.classList.remove("active"));el.classList.add("active");}
+ else if(p==="orders"){
+   document.querySelectorAll(".bottom div").forEach(d=>d.classList.remove("active"));
+   const orderNav=Array.from(document.querySelectorAll(".bottom div")).find(d=>/Orders/.test(d.innerText||""));
+   if(orderNav)orderNav.classList.add("active");
+ }
+ if(p==="orders"){
+   const list=document.getElementById("myOrders");
+   if(list)list.innerHTML="<p style='text-align:center;background:#fff;padding:16px;border-radius:12px'>Loading your orders…</p>";
+   loadMyOrders();
+ }
+ if(p==="categories")renderCatsPage();
+ window.scrollTo(0,0);
+}
 function setCat(c){
   activeCat=String(c||"All");
   if(search)search.value="";
@@ -1332,7 +1351,18 @@ async function loadMyOrders(){
    return;
  }
  const activeUid=(user&&user.uid)||String(cur.uid||"");
- if(user&&activeUid&&dmWatchingOrdersUid!==activeUid)watchMyOrders(activeUid);
+ // Start the Firebase listener before deciding that the customer has no orders.
+ // The first database snapshot is asynchronous, so never show a false empty state.
+ if(activeUid&&dmWatchingOrdersUid!==activeUid){
+   list.innerHTML="<p style='text-align:center;background:#fff;padding:16px;border-radius:12px'>Loading your orders…</p>";
+   watchMyOrders(activeUid);
+   return;
+ }
+ if(activeUid&&!myOrdersRef){
+   list.innerHTML="<p style='text-align:center;background:#fff;padding:16px;border-radius:12px'>Connecting to your orders…</p>";
+   watchMyOrders(activeUid);
+   return;
+ }
 let myPhone=normPhone(cur.phone), myEmail=String(cur.email||"").trim().toLowerCase(), myUid=(auth&&auth.currentUser&&auth.currentUser.uid)||cur.uid||"";
 let mine=allOrders.filter(o=>(myUid&&o.uid===myUid)||(myEmail&&String(o.email||"").trim().toLowerCase()===myEmail)||(myPhone&&normPhone(o.phone)===myPhone));
 if(!mine.length){list.innerHTML="<p style='text-align:center;color:#888;background:#fff;padding:16px;border-radius:12px'>No orders yet. Go to Home and order.</p>";return}
@@ -1351,7 +1381,7 @@ function watchMyOrders(uid){
  myOrdersRef=target;
  target.on("value",snap=>{
    let flat=flattenOrders(snap.val());
-   // Status emails are sent once by the admin dashboard after a successful status update.
+   dmNotifyOrderChanges(uid,flat);
    allOrders=flat; saveOrdersLocal(allOrders); loadMyOrders();
  },err=>{
    console.warn("Order tracking unavailable",err);
