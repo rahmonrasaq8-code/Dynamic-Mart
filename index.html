@@ -1300,13 +1300,14 @@ async function checkout(){
   const items=cart.map(it=>{const p=products.find(x=>String(x.id)===String(it.id));return {name:p?p.name:"Product",qty:it.qty,price:p?p.price:0};});
   const total=items.reduce((a,b)=>a+b.price*b.qty,0);
   const order={id:"DM-"+Date.now().toString().slice(-6),name,customer:name,fullName:name,phone,address:addr,deliveryAddress:addr,items:items.map(i=>i.name+" x "+i.qty).join(", "),itemsArr:items,total,status:"Order Placed",paymentStatus:"Pending Payment (Processing)",payment:"Moniepoint 5145824929",email:auth.currentUser.email||"",uid,date:new Date().toLocaleString(),createdAt:Date.now()};
+  // Firebase set() resolves after the server acknowledges the write. Avoid a
+  // second read round-trip before showing the tracking page.
   const orderRef=await pushToCloud(order);
   if(!orderRef||!orderRef.key)throw new Error("Firebase did not return an order reference.");
+  const verified=normalizeOrder(order,orderRef.key);
+  allOrders=[verified,...allOrders.filter(o=>o._key!==orderRef.key)];
+  saveOrdersLocal(allOrders);
   watchMyOrders(uid);
-  const saved=await db.ref("customerOrders/"+uid+"/"+orderRef.key).once("value");
-  if(!saved.exists())throw new Error("The order could not be verified in your account. Please contact support before paying again.");
-  const verified=normalizeOrder(saved.val(),orderRef.key);
-  allOrders=[verified,...allOrders.filter(o=>o._key!==orderRef.key)];saveOrdersLocal(allOrders);
   dmSendNewOrderEmail(orderRef.key);
   cart=[];localStorage.setItem("dm_cart",JSON.stringify(cart));render();closeCart();
   showPage("orders");loadMyOrders();
@@ -1354,13 +1355,14 @@ async function loadMyOrders(){
  // Start the Firebase listener before deciding that the customer has no orders.
  // The first database snapshot is asynchronous, so never show a false empty state.
  if(activeUid&&dmWatchingOrdersUid!==activeUid){
-   list.innerHTML="<p style='text-align:center;background:#fff;padding:16px;border-radius:12px'>Loading your orders…</p>";
+   // Keep the saved snapshot visible while the live Firebase listener reconnects.
    watchMyOrders(activeUid);
-   return;
  }
  if(activeUid&&!myOrdersRef){
-   list.innerHTML="<p style='text-align:center;background:#fff;padding:16px;border-radius:12px'>Connecting to your orders…</p>";
    watchMyOrders(activeUid);
+ }
+ if(activeUid&&!dmOrdersReadReady&&!allOrders.length){
+   list.innerHTML="<p style='text-align:center;background:#fff;padding:16px;border-radius:12px'>Loading your orders…</p>";
    return;
  }
 let myPhone=normPhone(cur.phone), myEmail=String(cur.email||"").trim().toLowerCase(), myUid=(auth&&auth.currentUser&&auth.currentUser.uid)||cur.uid||"";
@@ -1388,9 +1390,7 @@ function refreshMyOrders(){
  myOrdersRef=null;
  dmWatchingOrdersUid="";
  dmOrdersReadReady=false;
- allOrders=[];
- saveOrdersLocal(allOrders);
- if(list)list.innerHTML="<p style='text-align:center;background:#fff;padding:16px;border-radius:12px'>Reconnecting to your orders…</p>";
+ if(list&&!allOrders.length)list.innerHTML="<p style='text-align:center;background:#fff;padding:16px;border-radius:12px'>Reconnecting to your orders…</p>";
  watchMyOrders(uid);
 }
 
@@ -1408,8 +1408,8 @@ function watchMyOrders(uid){
  if(myOrdersRef){try{myOrdersRef.off();}catch(e){}myOrdersRef=null;}
  dmWatchingOrdersUid=uid;
  dmOrdersReadReady=false;
- allOrders=[];
- saveOrdersLocal(allOrders);
+ // Preserve the last successful order snapshot. iOS can suspend this page
+ // while backgrounded; reconnecting must never erase saved order history.
  if(!db){
    const list=document.getElementById("myOrders");
    if(list)list.innerHTML="<p style='background:#fff7ed;color:#9a3412;padding:14px;border-radius:12px'>The order database is not available. Please try again shortly.</p>";
@@ -1434,7 +1434,11 @@ function watchMyOrders(uid){
      dmOrdersReadReady=false;
    }
    const list=document.getElementById("myOrders");
-   if(list)list.innerHTML="<p style='background:#fff7ed;color:#9a3412;padding:14px;border-radius:12px'>We could not load your orders. Please check your internet connection or Firebase customerOrders permissions, then tap Refresh My Orders. Error: "+String(err.code||err.message||"read failed")+"</p>";
+   if(list&&allOrders.length){
+     list.insertAdjacentHTML("afterbegin","<p style='background:#fff7ed;color:#9a3412;padding:10px;border-radius:10px;font-size:12px'>Showing your last saved orders. Live updates will resume when your connection returns.</p>");
+   }else if(list){
+     list.innerHTML="<p style='background:#fff7ed;color:#9a3412;padding:14px;border-radius:12px'>We could not load your orders. Please check your internet connection or Firebase customerOrders permissions, then tap Refresh My Orders. Error: "+String(err.code||err.message||"read failed")+"</p>";
+   }
  });
 }
 // Keep customers signed in across app/browser restarts. Firebase LOCAL
@@ -1491,7 +1495,8 @@ if(auth){
      catch(e){console.warn("Could not restore customer profile",e);if(dmHasValidLocalSession){enterStore();}else{authPage.style.display="flex";storePage.classList.add("hidden");document.body.classList.remove("dm-store-active");}render();}
    }
    else if(!user){
-     if(myOrdersRef){myOrdersRef.off();myOrdersRef=null;}allOrders=[];saveOrdersLocal(allOrders);
+     if(myOrdersRef){myOrdersRef.off();myOrdersRef=null;}
+     // Keep cached order history during Firebase's transient auth restoration.
      // Do not interrupt a still-valid local 30-day shopping session during
      // Firebase's initial restore; show login only when no valid session exists.
      if(!dmHasValidLocalSession){localStorage.removeItem("dm_current");authPage.style.display="flex";storePage.classList.add("hidden");document.body.classList.remove("dm-store-active");}

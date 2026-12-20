@@ -296,7 +296,26 @@ function dmSendStatusEmail(k,status){
  if(!uid||!orderId||!auth||!auth.currentUser) return;
  auth.currentUser.getIdToken().then(idToken=>fetch(DM_EMAIL_WEB_APP_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify({event:"status_update",idToken:idToken,uid:uid,orderId:orderId,status:status})})).catch(err=>console.warn("Status email notification could not be started:",err));
 }
-function setStatus(k,s){ db.ref(k).update({status:s,updatedAt:Date.now()}).then(()=>{dmSendStatusEmail(k,s);alert("Order status updated: "+s);}).catch(e=>showSaveError("Order update",e)); }
+async function setStatus(k,s){
+ const key=String(k||"").trim();
+ const allowed=["Confirmed","Shipped","Delivered"];
+ if(!key.startsWith("customerOrders/")&&!key.startsWith("orders/")){alert("This order reference is invalid. Refresh the dashboard and try again.");return;}
+ if(!allowed.includes(String(s))){alert("Invalid order status.");return;}
+ const previous=orders.find(o=>String(o._key)===key);
+ const oldStatus=previous?previous.status:"Order Placed";
+ if(previous){previous.status=s;previous.updatedAt=Date.now();renderOrders();}
+ try{
+   const now=Date.now();
+   await db.ref(key).update({status:s,updatedAt:now,statusUpdatedAt:now});
+   const check=await db.ref(key+"/status").once("value");
+   if(String(check.val()||"")!==s)throw new Error("Firebase did not confirm the new status. Please refresh and try again.");
+   dmSendStatusEmail(key,s);
+   alert("Order status updated to "+s+". The customer's Track Order page will update automatically.");
+ }catch(e){
+   if(previous){previous.status=oldStatus;renderOrders();}
+   showSaveError("Order update",e);
+ }
+}
 function adminPaymentStatus(value){const raw=String(value||"").trim();if(!raw||raw==="Payment Not Received"||raw==="Pending Payment")return "Pending Payment (Processing)";if(raw.toLowerCase()==="payment received")return "Payment received";if(raw.toLowerCase()==="payment failed")return "Payment failed";if(raw.toLowerCase()==="payment not initiated")return "Payment not initiated";return raw;}
 function setPaymentStatus(k,status){const allowed=["Payment received","Payment failed","Payment not initiated"];if(!allowed.includes(status)){alert("Invalid payment status.");return;}if(!confirm("Set payment status to: "+status+"? The customer dashboard will update automatically."))return;const now=Date.now(),updates={paymentStatus:status,paymentStatusUpdatedAt:now};if(status==="Payment received")updates.paidAt=now;db.ref(k).update(updates).then(()=>alert("Payment status updated. The customer dashboard will update automatically.")).catch(e=>alert("Could not update payment: "+e.message));}
 async function delOrder(k){
