@@ -1017,7 +1017,10 @@ function pushToCloud(singleOrder){
  if(!db || !auth || !auth.currentUser) return Promise.reject(new Error("Please sign in before placing an order."));
  const uid=auth.currentUser.uid;
  singleOrder.uid=uid; singleOrder.email=auth.currentUser.email||"";
- return db.ref("customerOrders/"+uid).push(singleOrder);
+ // Generate the child key locally, then write at the exact $orderId path
+ // permitted by the Realtime Database rules.
+ const orderRef=db.ref("customerOrders/"+uid).push();
+ return orderRef.set(singleOrder).then(()=>orderRef);
 }
 function showLogin(){signupBox.classList.add("hidden");loginBox.classList.remove("hidden")}
 function showSignup(){loginBox.classList.add("hidden");signupBox.classList.remove("hidden")}
