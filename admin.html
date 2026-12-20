@@ -286,15 +286,15 @@ function renderOrders(){
   }).join("");
 }
 
-// Dynamic Mart email notifications (Google Apps Script + Brevo).
+// Dynamic Mart email notifications (Google Apps Script MailApp only).
 // Keep this URL identical to the one in index.html after Apps Script deployment.
 const DM_EMAIL_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyC4VGhMsL84MWM8N4uCa_8QLqBfYrgEteCcDV2oE6ShER75WPlE55I5p1dtt97G_E/exec";
 function dmSendStatusEmail(k,status){
- if(!String(k||"").startsWith("customerOrders/") || !DM_EMAIL_WEB_APP_URL || DM_EMAIL_WEB_APP_URL.includes("PASTE_YOUR")) return;
+ if(!String(k||"").startsWith("customerOrders/") || !DM_EMAIL_WEB_APP_URL || DM_EMAIL_WEB_APP_URL.includes("PASTE_YOUR")) return Promise.resolve(false);
  const parts=String(k).split("/");
  const uid=parts[1], orderId=parts[2];
- if(!uid||!orderId||!auth||!auth.currentUser) return;
- auth.currentUser.getIdToken().then(idToken=>fetch(DM_EMAIL_WEB_APP_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify({event:"status_update",idToken:idToken,uid:uid,orderId:orderId,status:status})})).catch(err=>console.warn("Status email notification could not be started:",err));
+ if(!uid||!orderId||!auth||!auth.currentUser) return Promise.resolve(false);
+ return auth.currentUser.getIdToken().then(idToken=>fetch(DM_EMAIL_WEB_APP_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify({event:"status_update",idToken:idToken,uid:uid,orderId:orderId,status:status})})).then(()=>true).catch(err=>{console.warn("Status email notification could not be started:",err);return false;});
 }
 async function setStatus(k,s){
  const key=String(k||"").trim();
@@ -1272,6 +1272,67 @@ async function importDMDec17SkincareGroceries(){
   alert("Could not add the products: "+(e&&e.message?e.message:"Please try again."));
  }
 }
+</script>
+
+
+<style>
+#dmEmailHistoryLauncher{position:fixed;right:14px;bottom:86px;z-index:99990;width:auto;padding:12px 15px;border-radius:999px;box-shadow:0 5px 18px #0003;background:#123f9b;color:#fff;font-weight:800}
+#dmEmailHistoryOverlay{display:none;position:fixed;inset:0;z-index:99999;background:#07152dcc;padding:14px;overflow:auto;box-sizing:border-box}
+#dmEmailHistoryPanel{max-width:620px;margin:5vh auto;background:#fff;color:#172554;border-radius:18px;padding:18px;box-shadow:0 12px 45px #0005;max-height:88vh;overflow:auto}
+#dmEmailHistoryPanel button{width:auto;margin:4px;padding:9px 12px}
+.dm-email-row{border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin:10px 0;font-size:13px;overflow-wrap:anywhere}
+.dm-email-row .muted{color:#64748b}
+</style>
+<button id="dmEmailHistoryLauncher" type="button" onclick="dmOpenEmailHistory()">✉ Email History</button>
+<div id="dmEmailHistoryOverlay" role="dialog" aria-modal="true" aria-label="Email notification history">
+ <div id="dmEmailHistoryPanel">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h2 style="margin:4px 0">Email Notification History</h2><button type="button" onclick="dmCloseEmailHistory()">Close</button></div>
+  <p style="font-size:13px;color:#64748b">This list contains notification records only. Deleting a record does not delete an order or any message already delivered to Gmail.</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" onclick="dmLoadEmailHistory()">Refresh</button><button type="button" style="background:#b91c1c;color:white" onclick="dmClearEmailHistory()">Clear All History</button></div>
+  <div id="dmEmailHistoryStatus" role="status" style="padding:8px 0">Loading...</div>
+  <div id="dmEmailHistoryList"></div>
+ </div>
+</div>
+<script>
+(function(){
+ const launch=document.getElementById('dmEmailHistoryLauncher');
+ if(launch) launch.style.display='none';
+ const oldAuthCheck=setInterval(function(){
+   if(typeof auth!=='undefined' && auth){
+     clearInterval(oldAuthCheck);
+     auth.onAuthStateChanged(function(user){if(launch)launch.style.display=(user&&String(user.email||'').toLowerCase()==='rahmonrasaq8@gmail.com')?'block':'none';});
+   }
+ },500);
+})();
+function dmCloseEmailHistory(){document.getElementById('dmEmailHistoryOverlay').style.display='none';}
+function dmOpenEmailHistory(){document.getElementById('dmEmailHistoryOverlay').style.display='block';dmLoadEmailHistory();}
+function dmEmailJsonp(action,id){
+ return new Promise(function(resolve,reject){
+  if(!auth||!auth.currentUser){reject(new Error('Please sign in as administrator.'));return;}
+  auth.currentUser.getIdToken(true).then(function(token){
+   const cb='dmEmailHistoryCallback_'+Date.now()+'_'+Math.floor(Math.random()*100000);
+   const script=document.createElement('script');let done=false;
+   const cleanup=function(){if(script.parentNode)script.parentNode.removeChild(script);try{delete window[cb];}catch(e){window[cb]=undefined;}};
+   const timer=setTimeout(function(){if(done)return;done=true;cleanup();reject(new Error('The Apps Script did not respond. Check that the latest deployment is active.'));},20000);
+   window[cb]=function(result){if(done)return;done=true;clearTimeout(timer);cleanup();resolve(result);};
+   const params=new URLSearchParams({action:action,idToken:token,callback:cb});if(id)params.set('id',id);
+   script.onerror=function(){if(done)return;done=true;clearTimeout(timer);cleanup();reject(new Error('Could not contact Google Apps Script.'));};
+   script.src=DM_EMAIL_WEB_APP_URL+'?'+params.toString();document.head.appendChild(script);
+  }).catch(reject);
+ });
+}
+async function dmLoadEmailHistory(){
+ const status=document.getElementById('dmEmailHistoryStatus'),list=document.getElementById('dmEmailHistoryList');
+ status.textContent='Loading email history...';list.innerHTML='';
+ try{const result=await dmEmailJsonp('list_history');if(!result.ok)throw new Error(result.message||'Could not load history.');
+  const records=result.records||[];status.textContent=records.length+' notification record(s).';
+  if(!records.length){list.innerHTML='<p>No email notification records yet.</p>';return;}
+  list.innerHTML=records.map(function(r){return '<div class="dm-email-row"><b>'+dmEsc(r.event||'Email')+'</b> · '+dmEsc(r.result||'')+'<br><span class="muted">'+dmEsc(r.time||'')+'</span><br>Order: '+dmEsc(r.orderId||'')+'<br>Recipient: '+dmEsc(r.recipient||'')+'<br>Status: '+dmEsc(r.status||'')+'<br><button type="button" style="background:#b91c1c;color:#fff" onclick="dmDeleteEmailRecord(\''+String(r.id||'').replace(/[^a-f0-9]/g,'')+'\')">Delete record</button></div>';}).join('');
+ }catch(e){status.textContent=e.message||'Unable to load history.';}
+}
+async function dmDeleteEmailRecord(id){if(!id||!confirm('Delete this email history record only?'))return;try{const r=await dmEmailJsonp('delete_history',id);if(!r.ok)throw new Error(r.message||'Delete failed.');dmLoadEmailHistory();}catch(e){alert(e.message||'Could not delete the record.');}}
+async function dmClearEmailHistory(){if(!confirm('Clear all email notification history records? Orders and delivered Gmail messages will remain untouched.'))return;try{const r=await dmEmailJsonp('delete_history','ALL');if(!r.ok)throw new Error(r.message||'Clear failed.');dmLoadEmailHistory();}catch(e){alert(e.message||'Could not clear history.');}}
+function dmEsc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 </script>
 
 </body></html>
