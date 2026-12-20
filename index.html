@@ -996,26 +996,7 @@ function dmSendNewOrderEmail(orderId){
  if(!orderId) return;
  dmPostEmailEvent({event:"new_order",orderId:String(orderId)});
 }
-// Send a notification when an existing order's status or payment status changes.
-// Ignore the initial Firebase snapshot to prevent emails for old updates.
-const dmSeenOrderStates={};
-function dmNotifyOrderChanges(uid,orders){
- const user=auth&&auth.currentUser;
- if(!user||!uid||uid!==user.uid||!Array.isArray(orders)) return;
- orders.forEach(order=>{
-  const key=String(order._key||order.id||"");
-  if(!key) return;
-  const current={status:String(order.status||"Order Placed"),paymentStatus:canonicalPaymentStatus(order.paymentStatus)};
-  const previous=dmSeenOrderStates[key];
-  dmSeenOrderStates[key]=current;
-  if(!previous) return;
-  const changes={};
-  if(previous.status!==current.status) changes.status={from:previous.status,to:current.status};
-  if(previous.paymentStatus!==current.paymentStatus) changes.paymentStatus={from:previous.paymentStatus,to:current.paymentStatus};
-  if(!Object.keys(changes).length) return;
-  dmPostEmailEvent({event:"order_update",orderId:String(order._key||order.id),customerEmail:String(order.email||user.email||""),customerName:String(order.customer||order.name||""),changes:changes,status:current.status,paymentStatus:current.paymentStatus});
- });
-}
+// Order-status emails are sent by the authenticated admin dashboard after its Firebase update succeeds.
 function pushToCloud(singleOrder){
  if(!db || !auth || !auth.currentUser) return Promise.reject(new Error("Please sign in before placing an order."));
  const uid=auth.currentUser.uid;
@@ -1381,7 +1362,6 @@ function watchMyOrders(uid){
  myOrdersRef=target;
  target.on("value",snap=>{
    let flat=flattenOrders(snap.val());
-   dmNotifyOrderChanges(uid,flat);
    allOrders=flat; saveOrdersLocal(allOrders); loadMyOrders();
  },err=>{
    console.warn("Order tracking unavailable",err);
