@@ -289,12 +289,13 @@ function renderOrders(){
 // Dynamic Mart email notifications (Google Apps Script MailApp only).
 // Keep this URL identical to the one in index.html after Apps Script deployment.
 const DM_EMAIL_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyC4VGhMsL84MWM8N4uCa_8QLqBfYrgEteCcDV2oE6ShER75WPlE55I5p1dtt97G_E/exec";
-function dmSendStatusEmail(k,status){
- if(!String(k||"").startsWith("customerOrders/") || !DM_EMAIL_WEB_APP_URL || DM_EMAIL_WEB_APP_URL.includes("PASTE_YOUR")) return Promise.resolve(false);
- const parts=String(k).split("/");
+function dmSendAdminOrderEmail(k,changes){
+ const key=String(k||"");
+ if(!key.startsWith("customerOrders/") || !DM_EMAIL_WEB_APP_URL || DM_EMAIL_WEB_APP_URL.includes("PASTE_YOUR")) return Promise.resolve({submitted:false,message:"This order is not stored under customerOrders, so email notification is unavailable."});
+ const parts=key.split("/");
  const uid=parts[1], orderId=parts[2];
- if(!uid||!orderId||!auth||!auth.currentUser) return Promise.resolve(false);
- return auth.currentUser.getIdToken().then(idToken=>fetch(DM_EMAIL_WEB_APP_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify({event:"status_update",idToken:idToken,uid:uid,orderId:orderId,status:status})})).then(()=>true).catch(err=>{console.warn("Status email notification could not be started:",err);return false;});
+ if(!uid||!orderId||!auth||!auth.currentUser) return Promise.resolve({submitted:false,message:"Admin sign-in is required to send the order email."});
+ return auth.currentUser.getIdToken(true).then(idToken=>fetch(DM_EMAIL_WEB_APP_URL,{method:"POST",mode:"no-cors",cache:"no-store",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify({event:"admin_update",idToken:idToken,uid:uid,orderId:orderId,changes:changes||{}})})).then(()=>({submitted:true,message:"Email request submitted. Check Email History for the actual delivery result."})).catch(err=>{console.warn("Dynamic Mart admin email notification could not be started:",err);return {submitted:false,message:err&&err.message?err.message:"Network error"};});
 }
 async function setStatus(k,s){
  const key=String(k||"").trim();
@@ -309,15 +310,28 @@ async function setStatus(k,s){
    await db.ref(key).update({status:s,updatedAt:now,statusUpdatedAt:now});
    const check=await db.ref(key+"/status").once("value");
    if(String(check.val()||"")!==s)throw new Error("Firebase did not confirm the new status. Please refresh and try again.");
-   dmSendStatusEmail(key,s);
-   alert("Order status updated to "+s+". The customer's Track Order page will update automatically.");
+   const emailResult=await dmSendAdminOrderEmail(key,{status:{to:s}});
+   alert("Order status updated to "+s+". The customer's Track Order page will update automatically. "+(emailResult.submitted?"Email request submitted; check Email History to confirm delivery.":"Email was not submitted: "+emailResult.message));
  }catch(e){
    if(previous){previous.status=oldStatus;renderOrders();}
    showSaveError("Order update",e);
  }
 }
 function adminPaymentStatus(value){const raw=String(value||"").trim();if(!raw||raw==="Payment Not Received"||raw==="Pending Payment")return "Pending Payment (Processing)";if(raw.toLowerCase()==="payment received")return "Payment received";if(raw.toLowerCase()==="payment failed")return "Payment failed";if(raw.toLowerCase()==="payment not initiated")return "Payment not initiated";return raw;}
-function setPaymentStatus(k,status){const allowed=["Payment received","Payment failed","Payment not initiated"];if(!allowed.includes(status)){alert("Invalid payment status.");return;}if(!confirm("Set payment status to: "+status+"? The customer dashboard will update automatically."))return;const now=Date.now(),updates={paymentStatus:status,paymentStatusUpdatedAt:now};if(status==="Payment received")updates.paidAt=now;db.ref(k).update(updates).then(()=>alert("Payment status updated. The customer dashboard will update automatically.")).catch(e=>alert("Could not update payment: "+e.message));}
+async function setPaymentStatus(k,status){
+ const allowed=["Payment received","Payment failed","Payment not initiated"];
+ if(!allowed.includes(status)){alert("Invalid payment status.");return;}
+ if(!confirm("Set payment status to: "+status+"? The customer dashboard will update automatically."))return;
+ const now=Date.now(),updates={paymentStatus:status,paymentStatusUpdatedAt:now};
+ if(status==="Payment received")updates.paidAt=now;
+ try{
+  await db.ref(k).update(updates);
+  const check=await db.ref(k+"/paymentStatus").once("value");
+  if(String(check.val()||"")!==status)throw new Error("Firebase did not confirm the new payment status.");
+  const emailResult=await dmSendAdminOrderEmail(k,{paymentStatus:{to:status}});
+  alert("Payment status updated. The customer dashboard will update automatically. "+(emailResult.submitted?"Email request submitted; check Email History to confirm delivery.":"Email was not submitted: "+emailResult.message));
+ }catch(e){alert("Could not update payment: "+(e.message||e));}
+}
 async function delOrder(k){
  const key=String(k||"");
  const order=orders.find(o=>String(o._key)===key);
