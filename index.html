@@ -985,18 +985,18 @@ function flattenOrders(val){
   return out;
 }
 function saveOrdersLocal(o){allOrders=o;localStorage.setItem("dm_orders",JSON.stringify(o));localStorage.setItem("orders",JSON.stringify(o))}
-// Dynamic Mart email endpoint (Google Apps Script MailApp only).
+// Dynamic Mart order confirmation email endpoint (Google Apps Script + Brevo).
 const DM_EMAIL_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyC4VGhMsL84MWM8N4uCa_8QLqBfYrgEteCcDV2oE6ShER75WPlE55I5p1dtt97G_E/exec";
 function dmPostEmailEvent(payload){
  const user=auth&&auth.currentUser;
- if(!user||!DM_EMAIL_WEB_APP_URL) return Promise.resolve({ok:false,message:"Please sign in to send an email notification."});
- return user.getIdToken(true).then(idToken=>fetch(DM_EMAIL_WEB_APP_URL,{method:"POST",mode:"no-cors",cache:"no-store",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify({...payload,idToken:idToken,uid:user.uid})})).then(()=>({ok:null,submitted:true,message:"Notification request submitted. The admin can verify the delivery result in Email History."})).catch(err=>{console.warn("Dynamic Mart email notification could not be started:",err);return {ok:false,submitted:false,message:err&&err.message?err.message:"Network error"};});
+ if(!user||!DM_EMAIL_WEB_APP_URL) return Promise.resolve(false);
+ return user.getIdToken().then(idToken=>fetch(DM_EMAIL_WEB_APP_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify({...payload,idToken:idToken,uid:user.uid})})).then(()=>true).catch(err=>{console.warn("Dynamic Mart email notification could not be started:",err);return false;});
 }
 function dmSendNewOrderEmail(orderId){
- if(!orderId) return Promise.resolve({ok:false,message:"Missing order reference."});
- return dmPostEmailEvent({event:"new_order",orderId:String(orderId)});
+ if(!orderId) return;
+ dmPostEmailEvent({event:"new_order",orderId:String(orderId)});
 }
-// Send a notification when an existing order's status or payment status changes. Google Apps Script accepts order_update.
+// Send a notification when an existing order's status or payment status changes.
 // Ignore the initial Firebase snapshot to prevent emails for old updates.
 const dmSeenOrderStates={};
 function dmNotifyOrderChanges(uid,orders){
@@ -1013,8 +1013,7 @@ function dmNotifyOrderChanges(uid,orders){
   if(previous.status!==current.status) changes.status={from:previous.status,to:current.status};
   if(previous.paymentStatus!==current.paymentStatus) changes.paymentStatus={from:previous.paymentStatus,to:current.paymentStatus};
   if(!Object.keys(changes).length) return;
-  const orderId=String(order._key||"").split("/").pop()||String(order.id||"");
-  dmPostEmailEvent({event:"order_update",orderId:orderId,changes:changes,status:current.status,paymentStatus:current.paymentStatus});
+  dmPostEmailEvent({event:"order_update",orderId:String(order._key||order.id),customerEmail:String(order.email||user.email||""),customerName:String(order.customer||order.name||""),changes:changes,status:current.status,paymentStatus:current.paymentStatus});
  });
 }
 function pushToCloud(singleOrder){
